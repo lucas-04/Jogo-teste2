@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Biomas do Brasil</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #0a140c;
+      overflow: hidden;
+      font-family: 'Courier New', monospace;
+      color: #f0ebe0;
+      position: fixed;
+    }
+    body { display: flex; flex-direction: column; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+    }
+
+    /* HUD superior */
+    #hud-top {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top));
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .hud-box {
+      background: rgba(12, 28, 16, 0.92);
+      border: 2px solid #5a9a52;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.72rem;
+      pointer-events: auto;
+    }
+    .hud-title { color: #a8f582; font-weight: bold; font-size: 0.84rem; }
+    .hud-sub { color: #c8e0c0; font-size: 0.68rem; margin-top: 2px; }
+
+    /* Controles inferiores */
+    #hud-bottom {
+      position: fixed;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    /* Joystick */
+    #stick-zone {
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background: rgba(16, 36, 22, 0.55);
+      border: 2px dashed rgba(100, 170, 95, 0.5);
+      position: relative;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #stick-base {
+      position: fixed;
+      width: 96px;
+      height: 96px;
+      margin-left: -48px;
+      margin-top: -48px;
+      border-radius: 50%;
+      background: rgba(16, 36, 22, 0.75);
+      border: 2px solid #6ba662;
+      pointer-events: none;
+      z-index: 25;
+      display: none;
+    }
+    #stick-knob {
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 42px; height: 42px;
+      margin-left: -21px; margin-top: -21px;
+      border-radius: 50%;
+      background: #a8f582;
+      border: 2px solid #1e3a24;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+
+    .toast {
+      background: rgba(10, 22, 14, 0.92);
+      border: 1px solid #53804c;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.7rem;
+      max-width: 200px;
+      color: #d8e8d0;
+      text-align: right;
+      pointer-events: none;
+    }
+
+    /* Botões pequenos */
+    .btn {
+      background: #1e3a24;
+      color: #f0ebe0;
+      border: 2px solid #6ba662;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 0.7rem;
+      font-weight: bold;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    .btn:active { transform: scale(0.96); }
+  </style>
+</head>
+<body>
+  <div id="hud-top">
+    <div class="hud-box">
+      <div class="hud-title" id="biome-title">BIOMA: AMAZÔNIA</div>
+      <div class="hud-sub" id="biome-sub">Floresta Tropical Densa</div>
+    </div>
+    <div class="hud-box" style="text-align:right">
+      <div class="hud-sub" id="coords">X:0 Y:0</div>
+    </div>
+  </div>
+
+  <canvas id="game"></canvas>
+
+  <div id="stick-base"><div id="stick-knob"></div></div>
+
+  <div id="hud-bottom">
+    <div id="stick-zone">
+      <span style="font-size:0.62rem;color:rgba(200,230,190,0.7);text-align:center;padding:0 8px;pointer-events:none">Arraste</span>
+    </div>
+    <div class="toast" id="toast">Explore a Amazônia. Ande até as bordas para mudar de bioma.</div>
+  </div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const $ = id => document.getElementById(id);
+
+    // ===================== CONFIG =====================
+    let W = 0, H = 0, SCALE = 2;
+    const TILE = 16; // tiles menores para mais detalhe
+    const WORLD_W = 80;
+    const WORLD_H = 60;
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      const side = Math.min(innerWidth, innerHeight);
+      SCALE = side < 400 ? 1.5 : side < 900 ? 2 : 2.5;
+      W = Math.ceil(innerWidth / SCALE);
+      H = Math.ceil(innerHeight / SCALE);
+      canvas.width = W;
+      canvas.height = H;
+      canvas.style.width = (W * SCALE) + 'px';
+      canvas.style.height = (H * SCALE) + 'px';
+    }
+    addEventListener('resize', resize);
+    resize();
+
+    // ===================== BIOMAS =====================
+    const BIOMES = {
+      amazonia: {
+        id: 'amazonia',
+        name: 'Amazônia',
+        sub: 'Floresta Tropical Densa',
+        ground: ['#1a4a28', '#226633', '#2e8040', '#4aa052'],
+        path: '#a06a38',
+        pathBorder: '#704820',
+        water: '#2a7a9a',
+        waterDeep: '#1a5a7a',
+        waterHi: '#4ab0d0',
+        treeLeaf: ['#1a5a28', '#2a7a38', '#3a9a48', '#5aba58'],
+        treeTrunk: '#5a3820',
+        exits: { east: 'cerrado', south: 'pantanal' }
+      },
+      cerrado: {
+        id: 'cerrado',
+        name: 'Cerrado',
+        sub: 'Savana Brasileira',
+        ground: ['#6a6828', '#8a8638', '#b0a048', '#d0c058'],
+        path: '#b07040',
+        pathBorder: '#804828',
+        water: '#3a8090',
+        waterDeep: '#2a6070',
+        waterHi: '#5ab0c0',
+        treeLeaf: ['#5a6820', '#7a8828', '#9aa030', '#bac040'],
+        treeTrunk: '#6a4020',
+        exits: { west: 'amazonia', south: 'pantanal', east: 'mata_atlantica', north: 'caatinga' }
+      },
+      caatinga: {
+        id: 'caatinga',
+        name: 'Caatinga',
+        sub: 'Semiárido Nordestino',
+        ground: ['#8a7048', '#b09060', '#d0b078', '#e8c890'],
+        path: '#a06838',
+        pathBorder: '#704020',
+        water: '#508090',
+        waterDeep: '#386070',
+        waterHi: '#70a8b0',
+        treeLeaf: ['#6a6840', '#8a8850', '#a0a060', '#c0b870'],
+        treeTrunk: '#705030',
+        exits: { west: 'cerrado', south: 'mata_atlantica' }
+      },
+      pantanal: {
+        id: 'pantanal',
+        name: 'Pantanal',
+        sub: 'Planície Alagável',
+        ground: ['#1a4a30', '#2a6a40', '#3a8a50', '#5aba68'],
+        path: '#907048',
+        pathBorder: '#605030',
+        water: '#2a80a0',
+        waterDeep: '#1a6080',
+        waterHi: '#50c0e0',
+        treeLeaf: ['#1a5a30', '#2a7a40', '#3a9a50', '#5aba60'],
+        treeTrunk: '#5a4030',
+        exits: { north: 'amazonia', east: 'cerrado' }
+      },
+      mata_atlantica: {
+        id: 'mata_atlantica',
+        name: 'Mata Atlântica',
+        sub: 'Floresta Úmida Costeira',
+        ground: ['#0e3a20', '#1a5a30', '#2a7a40', '#4aaa58'],
+        path: '#806038',
+        pathBorder: '#504020',
+        water: '#287898',
+        waterDeep: '#185878',
+        waterHi: '#48b0d0',
+        treeLeaf: ['#145828', '#247838', '#349848', '#54b858'],
+        treeTrunk: '#4a3020',
+        exits: { west: 'cerrado', north: 'caatinga', south: 'pampa' }
+      },
+      pampa: {
+        id: 'pampa',
+        name: 'Pampa',
+        sub: 'Campos Sulinos',
+        ground: ['#3a5a38', '#4a7a48', '#6a9a58', '#8aba70'],
+        path: '#907050',
+        pathBorder: '#605038',
+        water: '#3880a0',
+        waterDeep: '#286080',
+        waterHi: '#60b8d0',
+        treeLeaf: ['#3a6a38', '#5a8a48', '#7aaa58', '#9aca70'],
+        treeTrunk: '#5a4030',
+        exits: { north: 'mata_atlantica' }
+      }
+    };
+
+    // ===================== ESTADO =====================
+    let biomeId = 'amazonia';
+    let map = [];
+    let collision = [];
+    let trees = [];
+    let player = { x: 0, y: 0, dir: 'down', frame: 0, moving: false, anim: 0 };
+    let cam = { x: 0, y: 0 };
+    let stick = { active: false, dx: 0, dy: 0, id: null };
+    let keys = {};
+    let toastTimer = 0;
+
+    function currentBiome() { return BIOMES[biomeId]; }
+
+    // ===================== GERAÇÃO DO MAPA =====================
+    function generateMap() {
+      const bm = currentBiome();
+      map = Array.from({ length: WORLD_H }, () => Array(WORLD_W).fill(0));
+      collision = Array.from({ length: WORLD_H }, () => Array(WORLD_W).fill(0));
+      trees = [];
+
+      // Rio sinuoso
+      for (let y = 0; y < WORLD_H; y++) {
+        const wave = Math.sin(y * 0.18) * 7 + Math.sin(y * 0.07) * 3;
+        const center = Math.floor(WORLD_W * 0.45 + wave);
+        const width = 2 + Math.floor((Math.sin(y * 0.25) + 1) * 1.2);
+        for (let x = center - width; x <= center + width; x++) {
+          if (x >= 0 && x < WORLD_W) {
+            map[y][x] = 2; // água
+            collision[y][x] = 1;
+          }
+        }
+      }
+
+      // Ponte
+      const bridgeY = Math.floor(WORLD_H / 2);
+      for (let y = bridgeY - 1; y <= bridgeY + 1; y++) {
+        for (let x = 0; x < WORLD_W; x++) {
+          if (map[y][x] === 2) {
+            map[y][x] = 5;
+            collision[y][x] = 0;
+          }
+        }
+      }
+
+      // Caminhos
+      for (let i = 0; i < 25; i++) {
+        let cx = 5 + Math.floor(Math.random() * (WORLD_W - 10));
+        let cy = 5 + Math.floor(Math.random() * (WORLD_H - 10));
+        for (let s = 0; s < 16; s++) {
+          if (cx > 2 && cx < WORLD_W - 3 && cy > 2 && cy < WORLD_H - 3 && map[cy][cx] === 0) {
+            map[cy][cx] = 1;
+          }
+          cx += Math.floor(Math.random() * 3) - 1;
+          cy += Math.floor(Math.random() * 3) - 1;
+        }
+      }
+
+      // Árvores
+      const treeDensity = biomeId === 'pampa' ? 0.06 : biomeId === 'caatinga' ? 0.10 : 0.18;
+      for (let y = 2; y < WORLD_H - 2; y++) {
+        for (let x = 2; x < WORLD_W - 2; x++) {
+          if (map[y][x] === 0 && Math.random() < treeDensity) {
+            let nearWater = false;
+            for (let dy = -2; dy <= 2; dy++)
+              for (let dx = -2; dx <= 2; dx++)
+                if (map[y + dy]?.[x + dx] === 2) nearWater = true;
+            if (!nearWater) {
+              map[y][x] = 3;
+              collision[y][x] = 1;
+              trees.push({ x, y, variant: Math.floor(Math.random() * 4) });
+            }
+          }
+        }
+      }
+
+      // Penhascos / elevações
+      for (let i = 0; i < 14; i++) {
+        const cx = 6 + Math.floor(Math.random() * (WORLD_W - 12));
+        const cy = 6 + Math.floor(Math.random() * (WORLD_H - 12));
+        const w = 2 + Math.floor(Math.random() * 3);
+        const h = 1 + Math.floor(Math.random() * 2);
+        for (let dy = -h; dy <= h; dy++) {
+          for (let dx = -w; dx <= w; dx++) {
+            const nx = cx + dx, ny = cy + dy;
+            if (nx > 1 && nx < WORLD_W - 2 && ny > 1 && ny < WORLD_H - 2) {
+              if (map[ny][nx] === 0 || map[ny][nx] === 1) {
+                map[ny][nx] = 4;
+                collision[ny][nx] = 1;
+              }
+            }
+          }
+        }
+      }
+
+      // Flores
+      for (let y = 1; y < WORLD_H - 1; y++) {
+        for (let x = 1; x < WORLD_W - 1; x++) {
+          if (map[y][x] === 0 && Math.random() < 0.05) map[y][x] = 6;
+        }
+      }
+
+      // Spawn limpo
+      const sx = Math.floor(WORLD_W / 2);
+      const sy = Math.floor(WORLD_H / 2) + 4;
+      for (let y = sy - 3; y <= sy + 3; y++)
+        for (let x = sx - 3; x <= sx + 3; x++) {
+          if (y >= 0 && y < WORLD_H && x >= 0 && x < WORLD_W) {
+            map[y][x] = 0;
+            collision[y][x] = 0;
+          }
+        }
+
+      player.x = sx * TILE + 8;
+      player.y = sy * TILE + 8;
+    }
+
+    // ===================== DESENHO =====================
+    function drawGrass(px, py, tx, ty, bm) {
+      const v = (tx * 13 + ty * 7) % 3;
+      ctx.fillStyle = bm.ground[v];
+      ctx.fillRect(px, py, TILE, TILE);
+      // detalhe
+      if ((tx * 17 + ty * 31) % 9 < 2) {
+        ctx.fillStyle = bm.ground[3];
+        ctx.fillRect(px + 3, py + 4, 2, 2);
+        ctx.fillRect(px + 10, py + 9, 2, 2);
+      }
+    }
+
+    function drawPath(px, py, tx, ty, bm) {
+      ctx.fillStyle = bm.path;
+      ctx.fillRect(px, py, TILE, TILE);
+      ctx.fillStyle = bm.pathBorder;
+      if ((tx + ty) % 3 === 0) {
+        ctx.fillRect(px + 2, py + 3, 3, 2);
+        ctx.fillRect(px + 9, py + 10, 3, 2);
+      }
+    }
+
+    function drawWater(px, py, tx, ty, bm, t) {
+      ctx.fillStyle = bm.waterDeep;
+      ctx.fillRect(px, py, TILE, TILE);
+      ctx.fillStyle = bm.water;
+      ctx.fillRect(px, py + 1, TILE, TILE - 2);
+      const wave = Math.sin(tx * 0.6 + ty * 0.4 + t * 0.004) * 1.8;
+      ctx.fillStyle = bm.waterHi;
+      ctx.fillRect(px, py + 5 + wave, TILE, 1);
+      ctx.fillRect(px, py + 10 - wave, TILE, 1);
+    }
+
+    function drawTree(px, py, variant, bm) {
+      // tronco
+      ctx.fillStyle = bm.treeTrunk;
+      ctx.fillRect(px + 6, py + 9, 4, 7);
+
+      // copa em camadas (estilo referência)
+      const colors = bm.treeLeaf;
+      ctx.fillStyle = colors[0];
+      ctx.beginPath();
+      ctx.arc(px + 8, py + 6, 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = colors[1];
+      ctx.beginPath();
+      ctx.arc(px + 6, py + 5, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px + 10, py + 5, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = colors[2];
+      ctx.beginPath();
+      ctx.arc(px + 5, py + 3, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px + 10, py + 3, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (variant > 1) {
+        ctx.fillStyle = colors[3];
+        ctx.beginPath();
+        ctx.arc(px + 7, py + 2, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawCliff(px, py, bm) {
+      ctx.fillStyle = '#5a4a38';
+      ctx.fillRect(px, py, TILE, 9);
+      ctx.fillStyle = '#3a3028';
+      ctx.fillRect(px, py + 9, TILE, 7);
+      ctx.fillStyle = '#2a2018';
+      ctx.fillRect(px, py + 8, TILE, 1);
+      ctx.fillStyle = '#7a6a55';
+      ctx.fillRect(px + 2, py + 2, 5, 2);
+      ctx.fillRect(px + 9, py + 5, 4, 2);
+    }
+
+    function drawBridge(px, py, bm) {
+      ctx.fillStyle = bm.waterDeep;
+      ctx.fillRect(px, py, TILE, TILE);
+      ctx.fillStyle = '#8a5a30';
+      ctx.fillRect(px, py + 3, TILE, 10);
+      ctx.fillStyle = '#6a4020';
+      for (let i = 0; i < 4; i++) ctx.fillRect(px + i * 4 + 2, py + 3, 1, 10);
+      ctx.fillRect(px, py + 2, TILE, 1);
+      ctx.fillRect(px, py + 13, TILE, 1);
+      ctx.fillStyle = '#a07040';
+      ctx.fillRect(px + 1, py + 1, 2, 14);
+      ctx.fillRect(px + 13, py + 1, 2, 14);
+    }
+
+    function drawFlower(px, py, tx, ty, bm) {
+      drawGrass(px, py, tx, ty, bm);
+      const colors = ['#e07090', '#e0c040', '#f0f0e0'];
+      ctx.fillStyle = colors[(tx * 7 + ty) % 3];
+      ctx.fillRect(px + 6, py + 5, 2, 2);
+      ctx.fillRect(px + 5, py + 6, 2, 2);
+      ctx.fillRect(px + 7, py + 6, 2, 2);
+      ctx.fillRect(px + 6, py + 7, 2, 2);
+      ctx.fillStyle = '#4a3018';
+      ctx.fillRect(px + 6, py + 6, 2, 2);
+    }
+
+    function drawTile(tx, ty, type, bm, t) {
+      const px = Math.floor(tx * TILE - cam.x);
+      const py = Math.floor(ty * TILE - cam.y);
+      if (px < -TILE || py < -TILE || px > W || py > H) return;
+
+      switch (type) {
+        case 0: drawGrass(px, py, tx, ty, bm); break;
+        case 1: drawPath(px, py, tx, ty, bm); break;
+        case 2: drawWater(px, py, tx, ty, bm, t); break;
+        case 3: drawGrass(px, py, tx, ty, bm); break; // árvore desenhada depois
+        case 4: drawCliff(px, py, bm); break;
+        case 5: drawBridge(px, py, bm); break;
+        case 6: drawFlower(px, py, tx, ty, bm); break;
+      }
+    }
+
+    function drawPlayer() {
+      const px = Math.floor(player.x - cam.x);
+      const py = Math.floor(player.y - cam.y);
+
+      // sombra
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.beginPath();
+      ctx.ellipse(px + 6, py + 14, 6, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // pernas
+      ctx.fillStyle = '#2a3a50';
+      if (player.moving) {
+        const o = Math.sin(player.anim * 0.02) * 1.8;
+        ctx.fillRect(px + 2, py + 10, 3, 5 + o);
+        ctx.fillRect(px + 7, py + 10, 3, 5 - o);
+      } else {
+        ctx.fillRect(px + 2, py + 11, 3, 4);
+        ctx.fillRect(px + 7, py + 11, 3, 4);
+      }
+
+      // corpo
+      ctx.fillStyle = '#3a6a9a';
+      ctx.fillRect(px + 1, py + 5, 10, 7);
+
+      // cabeça
+      ctx.fillStyle = '#e8c090';
+      ctx.fillRect(px + 2, py + 1, 8, 6);
+
+      // cabelo
+      ctx.fillStyle = '#2a2018';
+      ctx.fillRect(px + 1, py + 0, 10, 3);
+
+      // olhos
+      ctx.fillStyle = '#1a1a1a';
+      if (player.dir === 'down') {
+        ctx.fillRect(px + 3, py + 3, 2, 2);
+        ctx.fillRect(px + 7, py + 3, 2, 2);
+      } else if (player.dir === 'left') {
+        ctx.fillRect(px + 2, py + 3, 2, 2);
+      } else if (player.dir === 'right') {
+        ctx.fillRect(px + 8, py + 3, 2, 2);
+      }
+    }
+
+    // ===================== JOYSTICK =====================
+    const stickZone = $('stick-zone');
+    const stickBase = $('stick-base');
+    const stickKnob = $('stick-knob');
+    let originX = 0, originY = 0;
+    const maxR = 34;
+
+    function beginStick(cx, cy, id) {
+      stick.active = true;
+      stick.id = id;
+      stick.dx = 0; stick.dy = 0;
+      originX = cx; originY = cy;
+      stickBase.style.left = cx + 'px';
+      stickBase.style.top = cy + 'px';
+      stickBase.style.display = 'block';
+      stickKnob.style.transform = 'translate(0,0)';
+    }
+    function moveStick(cx, cy) {
+      if (!stick.active) return;
+      let dx = cx - originX, dy = cy - originY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = dx / dist * maxR; dy = dy / dist * maxR; }
+      stickKnob.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`;
+      stick.dx = dist > 6 ? dx / maxR : 0;
+      stick.dy = dist > 6 ? dy / maxR : 0;
+    }
+    function endStick() {
+      stick.active = false;
+      stick.id = null;
+      stick.dx = 0; stick.dy = 0;
+      stickBase.style.display = 'none';
+      stickKnob.style.transform = 'translate(0,0)';
+    }
+
+    stickZone.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      stickZone.setPointerCapture(e.pointerId);
+      beginStick(e.clientX, e.clientY, e.pointerId);
+    });
+    stickZone.addEventListener('pointermove', e => {
+      if (stick.active && stick.id === e.pointerId) moveStick(e.clientX, e.clientY);
+    });
+    stickZone.addEventListener('pointerup', e => { if (stick.id === e.pointerId) endStick(); });
+    stickZone.addEventListener('pointercancel', e => { if (stick.id === e.pointerId) endStick(); });
+
+    // também permite iniciar o stick tocando na área inferior esquerda da tela
+    canvas.addEventListener('pointerdown', e => {
+      if (e.clientX < 160 && e.clientY > innerHeight - 170) {
+        beginStick(e.clientX, e.clientY, e.pointerId);
+      }
+    });
+    addEventListener('pointermove', e => {
+      if (stick.active && stick.id === e.pointerId) moveStick(e.clientX, e.clientY);
+    });
+    addEventListener('pointerup', e => { if (stick.id === e.pointerId) endStick(); });
+    addEventListener('pointercancel', e => { if (stick.id === e.pointerId) endStick(); });
+
+    // teclado
+    addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+    addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+    // ===================== LÓGICA =====================
+    function changeBiome(newId, entry) {
+      biomeId = newId;
+      const bm = currentBiome();
+      $('biome-title').textContent = 'BIOMA: ' + bm.name.toUpperCase();
+      $('biome-sub').textContent = bm.sub;
+      $('toast').textContent = bm.name + ' — ' + bm.sub;
+      generateMap();
+
+      // posiciona o jogador conforme a entrada
+      if (entry === 'west') { player.x = 3 * TILE; player.y = (WORLD_H / 2) * TILE; }
+      else if (entry === 'east') { player.x = (WORLD_W - 4) * TILE; player.y = (WORLD_H / 2) * TILE; }
+      else if (entry === 'north') { player.x = (WORLD_W / 2) * TILE; player.y = 3 * TILE; }
+      else if (entry === 'south') { player.x = (WORLD_W / 2) * TILE; player.y = (WORLD_H - 4) * TILE; }
+    }
+
+    function update(dt) {
+      let dx = 0, dy = 0;
+      player.moving = false;
+
+      if (keys['w'] || keys['arrowup']) dy -= 1;
+      if (keys['s'] || keys['arrowdown']) dy += 1;
+      if (keys['a'] || keys['arrowleft']) dx -= 1;
+      if (keys['d'] || keys['arrowright']) dx += 1;
+
+      if (stick.active && (Math.abs(stick.dx) > 0.1 || Math.abs(stick.dy) > 0.1)) {
+        dx = stick.dx;
+        dy = stick.dy;
+      }
+
+      if (dx !== 0 || dy !== 0) {
+        player.moving = true;
+        if (Math.abs(dx) > Math.abs(dy)) player.dir = dx > 0 ? 'right' : 'left';
+        else player.dir = dy > 0 ? 'down' : 'up';
+
+        const len = Math.hypot(dx, dy) || 1;
+        const speed = 1.8;
+        dx = (dx / len) * speed;
+        dy = (dy / len) * speed;
+
+        const tryX = player.x + dx;
+        const tryY = player.y + dy;
+        const tx = Math.floor((tryX + 6) / TILE);
+        const ty = Math.floor((tryY + 12) / TILE);
+
+        if (tx >= 0 && tx < WORLD_W && ty >= 0 && ty < WORLD_H && !collision[ty][tx]) {
+          player.x = tryX;
+          player.y = tryY;
+        } else {
+          // tenta eixo separado
+          const tx2 = Math.floor((player.x + dx + 6) / TILE);
+          const ty2 = Math.floor((player.y + 12) / TILE);
+          if (tx2 >= 0 && tx2 < WORLD_W && ty2 >= 0 && ty2 < WORLD_H && !collision[ty2][tx2]) player.x += dx;
+
+          const tx3 = Math.floor((player.x + 6) / TILE);
+          const ty3 = Math.floor((player.y + dy + 12) / TILE);
+          if (tx3 >= 0 && tx3 < WORLD_W && ty3 >= 0 && ty3 < WORLD_H && !collision[ty3][tx3]) player.y += dy;
+        }
+        player.anim += dt;
+      }
+
+      // câmera
+      cam.x = player.x - W / 2;
+      cam.y = player.y - H / 2;
+      cam.x = Math.max(0, Math.min(cam.x, WORLD_W * TILE - W));
+      cam.y = Math.max(0, Math.min(cam.y, WORLD_H * TILE - H));
+
+      // transição de bioma
+      const bm = currentBiome();
+      const margin = 20;
+      if (player.x < margin && bm.exits.west) changeBiome(bm.exits.west, 'east');
+      else if (player.x > WORLD_W * TILE - margin && bm.exits.east) changeBiome(bm.exits.east, 'west');
+      else if (player.y < margin && bm.exits.north) changeBiome(bm.exits.north, 'south');
+      else if (player.y > WORLD_H * TILE - margin && bm.exits.south) changeBiome(bm.exits.south, 'north');
+
+      // HUD
+      $('coords').textContent = `X:${player.x|0} Y:${player.y|0}`;
+    }
+
+    function render(t) {
+      const bm = currentBiome();
+      ctx.fillStyle = '#0a140c';
+      ctx.fillRect(0, 0, W, H);
+
+      const startTX = Math.floor(cam.x / TILE) - 1;
+      const startTY = Math.floor(cam.y / TILE) - 1;
+      const endTX = startTX + Math.ceil(W / TILE) + 2;
+      const endTY = startTY + Math.ceil(H / TILE) + 2;
+
+      // chão
+      for (let ty = startTY; ty < endTY; ty++) {
+        for (let tx = startTX; tx < endTX; tx++) {
+          if (tx >= 0 && tx < WORLD_W && ty >= 0 && ty < WORLD_H) {
+            drawTile(tx, ty, map[ty][tx], bm, t);
+          }
+        }
+      }
+
+      // árvores (depois do chão para ficarem por cima)
+      for (const tr of trees) {
+        const px = Math.floor(tr.x * TILE - cam.x);
+        const py = Math.floor(tr.y * TILE - cam.y);
+        if (px > -40 && px < W + 20 && py > -40 && py < H + 20) {
+          drawTree(px, py, tr.variant, bm);
+        }
+      }
+
+      drawPlayer();
+    }
+
+    // ===================== LOOP =====================
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(now - last, 40);
+      last = now;
+      update(dt);
+      render(now);
+      requestAnimationFrame(loop);
+    }
+
+    // iniciar
+    generateMap();
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
