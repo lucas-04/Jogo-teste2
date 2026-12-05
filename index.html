@@ -1,736 +1,898 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Biomas do Brasil</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; }
-    html, body {
-      width: 100%; height: 100%;
-      background: #0a140c;
-      overflow: hidden;
-      font-family: 'Courier New', monospace;
-      color: #f0ebe0;
-      position: fixed;
-    }
-    body { display: flex; flex-direction: column; }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-      touch-action: none;
-    }
-
-    /* HUD superior */
-    #hud-top {
-      position: fixed;
-      top: max(8px, env(safe-area-inset-top));
-      left: max(8px, env(safe-area-inset-left));
-      right: max(8px, env(safe-area-inset-right));
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      z-index: 20;
-      pointer-events: none;
-    }
-    .hud-box {
-      background: rgba(12, 28, 16, 0.92);
-      border: 2px solid #5a9a52;
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 0.72rem;
-      pointer-events: auto;
-    }
-    .hud-title { color: #a8f582; font-weight: bold; font-size: 0.84rem; }
-    .hud-sub { color: #c8e0c0; font-size: 0.68rem; margin-top: 2px; }
-
-    /* Controles inferiores */
-    #hud-bottom {
-      position: fixed;
-      bottom: max(12px, env(safe-area-inset-bottom));
-      left: max(10px, env(safe-area-inset-left));
-      right: max(10px, env(safe-area-inset-right));
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      z-index: 20;
-      pointer-events: none;
-    }
-
-    /* Joystick */
-    #stick-zone {
-      width: 130px;
-      height: 130px;
-      border-radius: 50%;
-      background: rgba(16, 36, 22, 0.55);
-      border: 2px dashed rgba(100, 170, 95, 0.5);
-      position: relative;
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    #stick-base {
-      position: fixed;
-      width: 96px;
-      height: 96px;
-      margin-left: -48px;
-      margin-top: -48px;
-      border-radius: 50%;
-      background: rgba(16, 36, 22, 0.75);
-      border: 2px solid #6ba662;
-      pointer-events: none;
-      z-index: 25;
-      display: none;
-    }
-    #stick-knob {
-      position: absolute;
-      left: 50%; top: 50%;
-      width: 42px; height: 42px;
-      margin-left: -21px; margin-top: -21px;
-      border-radius: 50%;
-      background: #a8f582;
-      border: 2px solid #1e3a24;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
-    }
-
-    .toast {
-      background: rgba(10, 22, 14, 0.92);
-      border: 1px solid #53804c;
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 0.7rem;
-      max-width: 200px;
-      color: #d8e8d0;
-      text-align: right;
-      pointer-events: none;
-    }
-
-    /* Botões pequenos */
-    .btn {
-      background: #1e3a24;
-      color: #f0ebe0;
-      border: 2px solid #6ba662;
-      border-radius: 6px;
-      padding: 5px 9px;
-      font-size: 0.7rem;
-      font-weight: bold;
-      cursor: pointer;
-      pointer-events: auto;
-    }
-    .btn:active { transform: scale(0.96); }
-  </style>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<title>Biomas do Brasil</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;font-family:'Courier New',monospace}
+html,body{background:#09140c;color:#f4efe2;overflow:hidden;overscroll-behavior:none;width:100vw;height:100dvh;display:flex;flex-direction:column}
+#gameCanvas{width:100%;height:100%;display:block;touch-action:none;image-rendering:pixelated}
+#hudTop,#hudBottom{position:fixed;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));display:flex;justify-content:space-between;pointer-events:none;z-index:20}
+#hudTop{top:max(8px,env(safe-area-inset-top));align-items:flex-start;gap:8px;flex-wrap:wrap}
+#hudBottom{bottom:max(10px,env(safe-area-inset-bottom));align-items:flex-end;gap:10px}
+.hud-panel{background:rgba(13,26,17,.9);border:2px solid #598f52;border-radius:8px;padding:6px 10px;pointer-events:auto;font-size:.73rem;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.hud-title{color:#a8f582;font-weight:bold;font-size:.84rem;letter-spacing:.5px}
+.hud-sub{color:#cfe6c8;font-size:.7rem;margin-top:2px}
+.btn{background:#1e3a24;color:#f4efe2;border:2px solid #6ba662;border-radius:6px;padding:5px 9px;font-size:.72rem;font-weight:bold;cursor:pointer;touch-action:manipulation}
+.btn:active{transform:scale(.96)}.btn.active{border-color:#ffd166;background:#35421c;color:#ffe9a3}
+.stick-zone{width:128px;height:128px;border-radius:50%;background:rgba(16,32,20,.55);border:2px dashed rgba(107,166,98,.55);position:relative;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center}
+.stick-hint{font-size:.62rem;color:rgba(207,230,200,.75);text-align:center;pointer-events:none;padding:0 8px}
+.stick-base{position:fixed;width:96px;height:96px;margin-left:-48px;margin-top:-48px;border-radius:50%;background:rgba(16,32,20,.72);border:2px solid #6ba662;pointer-events:none;z-index:25;display:none}
+.stick-knob{position:absolute;left:50%;top:50%;width:40px;height:40px;margin-left:-20px;margin-top:-20px;border-radius:50%;background:#a8f582;border:2px solid #1e3a24;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.right-actions{display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto}
+.btn-inspect{width:46px;height:46px;border-radius:50%;background:rgba(30,58,36,.94);border:2px solid #ffd166;color:#ffe9a3;font-size:1.1rem;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
+.toast-log{background:rgba(11,22,14,.92);border:1px solid #53804c;border-radius:6px;padding:6px 10px;font-size:.72rem;max-width:300px;color:#dce8d4;text-align:right}
+#mapModal{position:fixed;inset:0;background:rgba(6,14,9,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+#mapModal.open{display:flex}
+.map-card{background:#122216;border:2px solid #75b368;border-radius:12px;padding:12px;max-width:380px;width:100%;box-shadow:0 12px 30px rgba(0,0,0,.65);text-align:center}
+.map-card h3{color:#a8f582;font-size:.92rem;margin-bottom:4px}
+.map-card p{color:#cfe6c8;font-size:.7rem;margin-bottom:8px}
+#brazilMapCanvas{width:100%;max-width:320px;height:auto;border:1px solid #487342;border-radius:8px;background:#efe6cf;image-rendering:pixelated;display:block;margin:0 auto 8px}
+</style>
 </head>
 <body>
-  <div id="hud-top">
-    <div class="hud-box">
-      <div class="hud-title" id="biome-title">BIOMA: AMAZÔNIA</div>
-      <div class="hud-sub" id="biome-sub">Floresta Tropical Densa</div>
-    </div>
-    <div class="hud-box" style="text-align:right">
-      <div class="hud-sub" id="coords">X:0 Y:0</div>
+<div id="hudTop">
+  <div class="hud-panel">
+    <div class="hud-title" id="hudBiomeTitle">BIOMA: AMAZÔNIA</div>
+    <div class="hud-sub" id="hudCoords">Floresta Tropical Densa • Norte/Noroeste</div>
+  </div>
+  <div class="hud-panel" style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+    <button class="btn active" id="btnCharMale">Explorador</button>
+    <button class="btn" id="btnCharFemale">Exploradora</button>
+    <button class="btn" id="btnCamZoom">Zoom: 2x</button>
+    <button class="btn" id="btnBrazilMap">Mapa do Brasil</button>
+  </div>
+</div>
+<canvas id="gameCanvas"></canvas>
+
+<div class="stick-base" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div>
+
+<div id="hudBottom">
+  <div class="stick-zone" id="stickZone">
+    <div class="stick-hint">Arraste o controle</div>
+  </div>
+  <div class="right-actions">
+    <button class="btn-inspect" id="btnInspect" title="Observar">👁️</button>
+    <div class="toast-log" id="toastLog">Arraste o controle analógico ou toque no cenário para andar.</div>
+  </div>
+</div>
+
+<div id="mapModal">
+  <div class="map-card">
+    <h3>MAPA DOS BIOMAS DO BRASIL</h3>
+    <p id="mapModalSub">Caminhe pelas bordas do cenário para cruzar entre biomas vizinhos.</p>
+    <canvas id="brazilMapCanvas" width="260" height="260"></canvas>
+    <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
+      <button class="btn" id="btnCloseMap">Continuar Explorando</button>
     </div>
   </div>
+</div>
 
-  <canvas id="game"></canvas>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),canvas=$('gameCanvas'),ctx=canvas.getContext('2d');
+let SCALE=2,zoomLevel=2,zoomMode='auto',lastTime=performance.now();
 
-  <div id="stick-base"><div id="stick-knob"></div></div>
+const resizeCanvas=()=>{
+  const dpr=window.devicePixelRatio||1,minSide=Math.min(innerWidth,innerHeight);
+  if(zoomMode==='auto')zoomLevel=minSide<420?1.5:minSide<1100?2:3;
+  SCALE=Math.max(1,Math.round(dpr*zoomLevel))/dpr;
+  canvas.width=Math.max(240,Math.ceil(innerWidth/SCALE));
+  canvas.height=Math.max(180,Math.ceil(innerHeight/SCALE));
+  canvas.style.flex='none';canvas.style.width=canvas.width*SCALE+'px';canvas.style.height=canvas.height*SCALE+'px';
+  $('btnCamZoom').textContent=`Zoom: ${zoomLevel}x`;
+};
+addEventListener('resize',resizeCanvas);resizeCanvas();
+const logToast=m=>$('toastLog').textContent=m;
 
-  <div id="hud-bottom">
-    <div id="stick-zone">
-      <span style="font-size:0.62rem;color:rgba(200,230,190,0.7);text-align:center;padding:0 8px;pointer-events:none">Arraste</span>
-    </div>
-    <div class="toast" id="toast">Explore a Amazônia. Ande até as bordas para mudar de bioma.</div>
-  </div>
+const spriteCache=new Map(),animalCache=new Map();
+const getCache=(map,k,fn)=>map.has(k)?map.get(k):map.set(k,fn()).get(k);
 
-  <script>
-  (() => {
-    const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d');
-    const $ = id => document.getElementById(id);
+/* ==================== UTILITÁRIOS DE PIXEL ART ==================== */
+const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
+const p=(g,x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+const disc=(g,cx,cy,rx,col,ry=rx)=>{g.fillStyle=col;for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry+.01))));g.fillRect(Math.round(cx-w),Math.round(cy+y),w*2||1,1)}};
+const shadow=(x,y,w)=>{ctx.fillStyle='rgba(6,16,9,.32)';ctx.fillRect((x-w/2+2)|0,y-1,w-4,1);ctx.fillRect((x-w/2)|0,y,w,2);ctx.fillRect((x-w/2+2)|0,y+2,w-4,1)};
+const spawn=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).filter(Boolean);
+const rng=s=>{s|=0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;if(f<0){r*=1+f;g*=1+f;b*=1+f}else{r+=(255-r)*f;g+=(255-g)*f;b+=(255-b)*f}return`rgb(${r|0},${g|0},${b|0})`};
+const hexRGB=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]};
+const mulRGB=(c,f)=>c.map(v=>Math.max(0,Math.min(255,f<0?v*(1+f):v+(255-v)*f))|0);
+const hash=(x,y)=>{let n=Math.imul(x,374761393)^Math.imul(y,668265263);n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
+const vn=(x,y,s)=>{const gx=x/s,gy=y/s,ix=Math.floor(gx),iy=Math.floor(gy),fx=gx-ix,fy=gy-iy,a=hash(ix,iy),b=hash(ix+1,iy),c=hash(ix,iy+1),d=hash(ix+1,iy+1);return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy};
 
-    // ===================== CONFIG =====================
-    let W = 0, H = 0, SCALE = 2;
-    const TILE = 16; // tiles menores para mais detalhe
-    const WORLD_W = 80;
-    const WORLD_H = 60;
-
-    function resize() {
-      const dpr = window.devicePixelRatio || 1;
-      const side = Math.min(innerWidth, innerHeight);
-      SCALE = side < 400 ? 1.5 : side < 900 ? 2 : 2.5;
-      W = Math.ceil(innerWidth / SCALE);
-      H = Math.ceil(innerHeight / SCALE);
-      canvas.width = W;
-      canvas.height = H;
-      canvas.style.width = (W * SCALE) + 'px';
-      canvas.style.height = (H * SCALE) + 'px';
+function outlinePx(c,col){
+  const g=c.getContext('2d'),w=c.width,h=c.height,id=g.getImageData(0,0,w,h),s=id.data,o=new Uint8ClampedArray(s),k=hexRGB(col);
+  const A=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&s[(y*w+x)*4+3]>120;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(s[i+3]<=120&&(A(x+1,y)||A(x-1,y)||A(x,y+1)||A(x,y-1))){o[i]=k[0];o[i+1]=k[1];o[i+2]=k[2];o[i+3]=255}}
+  id.data.set(o);g.putImageData(id,0,0);
+}/* ==================== EXTRATOR AUTOMÁTICO DE SPRITE SHEETS ==================== */
+function extractSpritesFromSheet(img,{alphaMin=90,minArea=14,pad=2,targetHeight=null,maxScale=1,outlineColor='#1a1008',rowTolerance=22}={}){
+  const w=img.width,h=img.height,[srcCv,sctx]=cv(w,h);
+  sctx.imageSmoothingEnabled=false;sctx.drawImage(img,0,0);
+  const imgData=sctx.getImageData(0,0,w,h),d=imgData.data;
+  const bgR=d[0],bgG=d[1],bgB=d[2];
+  const isBg=idx=>{
+    if(d[idx+3]<20)return true;
+    const r=d[idx],g=d[idx+1],b=d[idx+2];
+    return Math.abs(r-bgR)+Math.abs(g-bgG)+Math.abs(b-bgB)<58||(r>180&&g<95&&b>180)||(bgR>235&&bgG>235&&bgB>235&&r>232&&g>232&&b>232);
+  };
+  const vis=new Uint8Array(w*h),q=new Int32Array(w*h);let qh=0,qt=0;
+  const push=idx=>{if(!vis[idx]){vis[idx]=1;q[qt++]=idx}};
+  for(let x=0;x<w;x++){if(isBg(x*4))push(x);if(isBg(((h-1)*w+x)*4))push((h-1)*w+x)}
+  for(let y=0;y<h;y++){if(isBg((y*w)*4))push(y*w);if(isBg((y*w+w-1)*4))push(y*w+w-1)}
+  while(qh<qt){
+    const cur=q[qh++],cx=cur%w,cy=(cur/w)|0;
+    for(const[nx,ny]of[[cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]]){
+      if(nx>=0&&ny>=0&&nx<w&&ny<h){const ni=ny*w+nx;if(!vis[ni]&&isBg(ni*4))push(ni)}
     }
-    addEventListener('resize', resize);
-    resize();
+  }
+  for(let i=0;i<w*h;i++)d[i*4+3]=vis[i]?0:(d[i*4+3]>=alphaMin?255:0);
+  sctx.putImageData(imgData,0,0);
 
-    // ===================== BIOMAS =====================
-    const BIOMES = {
-      amazonia: {
-        id: 'amazonia',
-        name: 'Amazônia',
-        sub: 'Floresta Tropical Densa',
-        ground: ['#1a4a28', '#226633', '#2e8040', '#4aa052'],
-        path: '#a06a38',
-        pathBorder: '#704820',
-        water: '#2a7a9a',
-        waterDeep: '#1a5a7a',
-        waterHi: '#4ab0d0',
-        treeLeaf: ['#1a5a28', '#2a7a38', '#3a9a48', '#5aba58'],
-        treeTrunk: '#5a3820',
-        exits: { east: 'cerrado', south: 'pantanal' }
-      },
-      cerrado: {
-        id: 'cerrado',
-        name: 'Cerrado',
-        sub: 'Savana Brasileira',
-        ground: ['#6a6828', '#8a8638', '#b0a048', '#d0c058'],
-        path: '#b07040',
-        pathBorder: '#804828',
-        water: '#3a8090',
-        waterDeep: '#2a6070',
-        waterHi: '#5ab0c0',
-        treeLeaf: ['#5a6820', '#7a8828', '#9aa030', '#bac040'],
-        treeTrunk: '#6a4020',
-        exits: { west: 'amazonia', south: 'pantanal', east: 'mata_atlantica', north: 'caatinga' }
-      },
-      caatinga: {
-        id: 'caatinga',
-        name: 'Caatinga',
-        sub: 'Semiárido Nordestino',
-        ground: ['#8a7048', '#b09060', '#d0b078', '#e8c890'],
-        path: '#a06838',
-        pathBorder: '#704020',
-        water: '#508090',
-        waterDeep: '#386070',
-        waterHi: '#70a8b0',
-        treeLeaf: ['#6a6840', '#8a8850', '#a0a060', '#c0b870'],
-        treeTrunk: '#705030',
-        exits: { west: 'cerrado', south: 'mata_atlantica' }
-      },
-      pantanal: {
-        id: 'pantanal',
-        name: 'Pantanal',
-        sub: 'Planície Alagável',
-        ground: ['#1a4a30', '#2a6a40', '#3a8a50', '#5aba68'],
-        path: '#907048',
-        pathBorder: '#605030',
-        water: '#2a80a0',
-        waterDeep: '#1a6080',
-        waterHi: '#50c0e0',
-        treeLeaf: ['#1a5a30', '#2a7a40', '#3a9a50', '#5aba60'],
-        treeTrunk: '#5a4030',
-        exits: { north: 'amazonia', east: 'cerrado' }
-      },
-      mata_atlantica: {
-        id: 'mata_atlantica',
-        name: 'Mata Atlântica',
-        sub: 'Floresta Úmida Costeira',
-        ground: ['#0e3a20', '#1a5a30', '#2a7a40', '#4aaa58'],
-        path: '#806038',
-        pathBorder: '#504020',
-        water: '#287898',
-        waterDeep: '#185878',
-        waterHi: '#48b0d0',
-        treeLeaf: ['#145828', '#247838', '#349848', '#54b858'],
-        treeTrunk: '#4a3020',
-        exits: { west: 'cerrado', north: 'caatinga', south: 'pampa' }
-      },
-      pampa: {
-        id: 'pampa',
-        name: 'Pampa',
-        sub: 'Campos Sulinos',
-        ground: ['#3a5a38', '#4a7a48', '#6a9a58', '#8aba70'],
-        path: '#907050',
-        pathBorder: '#605038',
-        water: '#3880a0',
-        waterDeep: '#286080',
-        waterHi: '#60b8d0',
-        treeLeaf: ['#3a6a38', '#5a8a48', '#7aaa58', '#9aca70'],
-        treeTrunk: '#5a4030',
-        exits: { north: 'mata_atlantica' }
+  const seen=new Uint8Array(w*h),boxes=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const s0=y*w+x;if(seen[s0]||d[s0*4+3]<alphaMin)continue;
+    let h0=0,t0=0;q[t0++]=s0;seen[s0]=1;
+    let x0=x,x1=x,y0=y,y1=y,area=0;
+    while(h0<t0){
+      const cur=q[h0++],px=cur%w,py=(cur/w)|0;area++;
+      if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+        if(!dx&&!dy)continue;
+        const nx=px+dx,ny=py+dy;
+        if(nx>=0&&ny>=0&&nx<w&&ny<h){const ni=ny*w+nx;if(!seen[ni]&&d[ni*4+3]>=alphaMin){seen[ni]=1;q[t0++]=ni}}
+      }
+    }
+    if(area>=minArea)boxes.push({x:x0,y:y0,w:x1-x0+1,h:y1-y0+1});
+  }
+  boxes.sort((a,b)=>Math.abs((a.y+a.h)-(b.y+b.h))>rowTolerance?(a.y+a.h)-(b.y+b.h):a.x-b.x);
+  const scale=targetHeight?Math.min(maxScale,targetHeight/Math.max(1,Math.max(...boxes.map(b=>b.h),1))):1;
+  return boxes.map(b=>{
+    const dw=Math.max(1,Math.round(b.w*scale)),dh=Math.max(1,Math.round(b.h*scale));
+    const outW=dw+pad*2,outH=dh+pad*2,[outCv,octx]=cv(outW,outH);
+    octx.imageSmoothingEnabled=scale!==1;octx.imageSmoothingQuality='high';
+    octx.drawImage(srcCv,b.x,b.y,b.w,b.h,pad,pad,dw,dh);
+    if(scale!==1){const od=octx.getImageData(0,0,outW,outH),oa=od.data;for(let i=3;i<oa.length;i+=4)oa[i]=oa[i]>110?255:0;octx.putImageData(od,0,0)}
+    if(outlineColor)outlinePx(outCv,outlineColor);
+    return outCv;
+  });
+}
+
+function loadSheetMap(mapObj,getFile,opts){
+  Object.keys(mapObj).forEach(key=>{
+    const img=new Image();
+    img.onload=()=>{try{const f=extractSpritesFromSheet(img,opts);if(f.length){mapObj[key].frames=f;mapObj[key].ready=true}}catch{}};
+    img.src=encodeURI(`./${getFile(key)}`);
+  });
+}
+
+/* ==================== DEFINIÇÃO DOS 6 BIOMAS DO BRASIL ==================== */
+const BIOMES={
+  amazonia:{id:'amazonia',name:'Amazônia',subtitle:'Floresta Tropical Densa • Norte/Noroeste',seed:101,mapPos:{x:82,y:76},color:'#3d8e41',desc:'Floresta tropical densa, com muita biodiversidade e rios caudalosos.',ground:['#0f3d1e','#16582a','#2f8f46','#7fd35a'],path:'#9c612b',pathBorder:'#6e421b',water:'#2a8fa0',waterHi:'#5cd2e3',sand:'#d4ba81',waterMode:'south_river',canopyTypes:['samauma','castanheira','palmeira','seringueira','arvoreJovem'],groundFlora:['arbusto','samambaia','heliconia','bromelia','capim','cipó','frutos'],fauna:['morpho','tucano','arara_comum','arara_azul','onca','capivara','preguica_comum','cutia','garca_fauna'],aquatic:['boto','boto','jacare_comum','jacare_comum','lambari','lambari'],exits:{east:{to:'cerrado',entry:'west'},south:{to:'pantanal',entry:'north'}}},
+  cerrado:{id:'cerrado',name:'Cerrado',subtitle:'Savana Brasileira • Planalto Central',seed:202,mapPos:{x:142,y:135},color:'#e59a24',desc:'Savana brasileira, com árvores retorcidas, capim dourado e veredas.',ground:['#6e6a26','#8c8332','#b89f3d','#e3c456'],path:'#b86535',pathBorder:'#7d3f1d',water:'#328796',waterHi:'#6cd1de',sand:'#dec584',waterMode:'vereda_stream',canopyTypes:['pequizeiro','ipeAmarelo','buriti','arvoreRetorcida','arvoreJovem'],groundFlora:['capimDourado','arbustoCerrado','florCerrado','samambaia','capim','frutos'],fauna:['lobo_guara','tatu','ema','tamandua','seriema','cutia','arara_comum','morpho','onca'],aquatic:['lambari','lambari'],exits:{west:{to:'amazonia',entry:'east'},north:{to:'caatinga',entry:'west'},south:{to:'pantanal',entry:'east'},east:{to:'mata_atlantica',entry:'west'}}},
+  caatinga:{id:'caatinga',name:'Caatinga',subtitle:'Semiárido Brasileiro • Nordeste',seed:303,mapPos:{x:205,y:96},color:'#e0a858',desc:'Vegetação adaptada ao clima seco e quente, com mandacarus, xique-xiques e lajedos.',ground:['#8f6e44','#b08956','#cfa56e','#e6c38c'],path:'#9e5f34',pathBorder:'#6b3c1d',water:'#49898c',waterHi:'#82c5c7',sand:'#dec392',waterMode:'seasonal_pond',canopyTypes:['juazeiro','umbu','arvoreSeca','mandacaruGrande'],groundFlora:['mandacaru','xiqueXique','macambira','arbustoSeco','capimSeco'],fauna:['tatu','calango','prea','asa_branca','carcara','seriema','cutia'],aquatic:['lambari'],exits:{west:{to:'cerrado',entry:'north'},south:{to:'mata_atlantica',entry:'north'}}},
+  pantanal:{id:'pantanal',name:'Pantanal',subtitle:'Maior Área Úmida do Mundo • Oeste',seed:404,mapPos:{x:94,y:156},color:'#3d96b8',desc:'Planície alagável cheia de vida, corixos, baías e aves aquáticas.',ground:['#1b4d2b','#296e3c','#44944e','#87cc62'],path:'#8f6b43',pathBorder:'#5c4226',water:'#2b8ea8',waterHi:'#6be0f2',sand:'#d9c48c',waterMode:'wetland_marsh',canopyTypes:['piuva','buriti','palmeira','arvoreJovem'],groundFlora:['aguape','capim','samambaia','arbusto','heliconia'],fauna:['tuiuiu','garca_fauna','capivara','onca','arara_azul','cutia'],aquatic:['jacare_comum','jacare_comum','jacare_comum','lambari','lambari'],exits:{north:{to:'amazonia',entry:'south'},east:{to:'cerrado',entry:'south'}}},
+  mata_atlantica:{id:'mata_atlantica',name:'Mata Atlântica',subtitle:'Floresta Úmida Costeira • Leste/Sul',seed:505,mapPos:{x:172,y:168},color:'#2e7d3b',desc:'Floresta úmida de encosta e litoral, rica em bromélias, palmitos e biodiversidade.',ground:['#0d361d','#17522c','#27783e','#68bd59'],path:'#7d5330',pathBorder:'#4f321b',water:'#247c96',waterHi:'#5ec7e0',sand:'#e3cf98',waterMode:'coastal_river',canopyTypes:['jequitiba','palmito','quaresmeira','arvoreJovem'],groundFlora:['bromelia','samambaia','heliconia','arbusto','cipó','frutos'],fauna:['mico_leao','tucano','onca','cutia','morpho','garca_fauna','preguica_comum'],aquatic:['lambari','lambari'],exits:{north:{to:'caatinga',entry:'south'},west:{to:'cerrado',entry:'east'},south:{to:'pampa',entry:'north'}}},
+  pampa:{id:'pampa',name:'Pampa',subtitle:'Campos Sulinos • Extremo Sul',seed:606,mapPos:{x:112,y:218},color:'#7b5ba6',desc:'Campos abertos de gramíneas suaves, coxilhas e arroios do sul do Brasil.',ground:['#385936','#4d7546','#689458','#9ec478'],path:'#8c6d4d',pathBorder:'#5c452e',water:'#35829c',waterHi:'#74c6de',sand:'#d6c496',waterMode:'pampa_stream',canopyTypes:['umbuzeiroSul','araucaria','arvoreJovem'],groundFlora:['capimPampa','florPampa','arbustoPampa','capim'],fauna:['quero_quero','graxaim','tatu','ema','prea','morpho','cutia'],aquatic:['lambari'],exits:{north:{to:'mata_atlantica',entry:'south'}}}
+};
+
+/* ==================== VEGETAÇÃO DOS 6 BIOMAS ==================== */
+const PALETTES={
+  canopy:['#173f25','#245b2e','#34783a','#4c963e','#75ad45','#a5c85b'],
+  atlantic:['#103622','#194f2f','#266e3d','#3b8c4c','#69b35b','#9ad474'],
+  cerrado:['#47521d','#667026','#878f2e','#a8ab38','#cbbd47','#e6d463'],
+  ipe:['#9e6c14','#c98e1a','#ebb126','#ffd23f','#ffe77a'],
+  quaresmeira:['#4a1d6e','#6c2c9c','#8e44c9','#b36be8','#d69eff'],
+  caatingaDry:['#5e5938','#787148','#948a58','#ada068','#c7b97d'],
+  cactus:['#1b4d24','#276b30','#378a3e','#54ab52','#84cc72'],
+  pampa:['#2d522c','#406e3b','#578c4b','#75ab5e','#9ec979'],
+  dark:['#123522','#1d4a2b','#286638','#3b8040','#65a34a'],
+  palm:['#17452a','#216336','#368447','#58a94e','#8bc65a'],
+  fern:['#17442a','#236333','#398342','#65a94d','#a0c95c'],
+  water:['#245e4b','#347d64','#55a77b','#8acb91','#d2e9a2']
+};
+const pick=(r,arr)=>arr[Math.floor(r()*arr.length)];
+
+function crispSprite(c,rim){
+  const g=c.getContext('2d'),w=c.width,h=c.height,id=g.getImageData(0,0,w,h),d=id.data;
+  for(let i=0;i<d.length;i+=4){const a=d[i+3];d[i+3]=a>=110?255:(a>=30&&d[i]<14&&d[i+1]<34)?71:0}
+  if(rim){
+    const op=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&d[(y*w+x)*4+3]===255,o=new Uint8ClampedArray(d);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(d[i+3]!==255)continue;
+      const f=(!op(x+1,y+1)||!op(x,y+2))?-.28:(!op(x-1,y-1)||!op(x,y-2))?.16:0;
+      if(f)for(let j=0;j<3;j++)o[i+j]=f<0?d[i+j]*(1+f):d[i+j]+(255-d[i+j])*f}
+    id.data.set(o);
+  }
+  g.putImageData(id,0,0);
+}
+
+class FloraBiomas{
+  constructor(options={}){this.pixelScale=Math.max(1,Math.floor(options.pixelScale??2));this.rng=rng(options.seed??2026);this.cache=new Map()}
+  getSprite(type,seed){
+    const dims=this.dimensions(type),key=`${type}:${dims.w}:${dims.h}:${seed}:${this.pixelScale}`;
+    if(!this.cache.has(key))this.cache.set(key,this.makeSprite(type,dims.w,dims.h,seed));
+    return{sprite:this.cache.get(key),w:dims.w,h:dims.h};
+  }
+  draw(ctx,type,x,y,options={}){
+    const scale=options.scale??1,seed=options.seed??Math.floor(this.rng()*0x7fffffff),{sprite,w:bw,h:bh}=this.getSprite(type,seed),w=bw*scale,h=bh*scale;
+    ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite,(x-w/2)|0,(y-h/2)|0,w|0,h|0);ctx.restore();
+  }
+  dimensions(type){
+    const sizes={samauma:[96,88],castanheira:[76,72],palmeira:[58,76],seringueira:[68,64],arvoreJovem:[42,40],pequizeiro:[68,62],ipeAmarelo:[66,62],buriti:[58,76],arvoreRetorcida:[56,52],juazeiro:[64,58],umbu:[58,52],arvoreSeca:[48,46],mandacaruGrande:[38,62],piuva:[70,64],jequitiba:[88,82],palmito:[54,72],quaresmeira:[64,60],umbuzeiroSul:[68,58],araucaria:[78,74],arbusto:[38,32],samambaia:[34,34],heliconia:[40,42],bromelia:[32,30],'vitóriaRegia':[58,48],capim:[28,24],'cipó':[52,44],frutos:[32,30],capimDourado:[32,26],arbustoCerrado:[36,30],florCerrado:[30,28],mandacaru:[28,44],xiqueXique:[34,30],macambira:[32,26],arbustoSeco:[34,28],capimSeco:[28,22],aguape:[44,36],capimPampa:[32,24],florPampa:[28,26],arbustoPampa:[34,28],capimTufo:[20,16]};
+    const[w,h]=sizes[type]??[40,40];return{w,h};
+  }
+  makeSprite(type,w,h,seed){
+    const[c,g]=cv(w,h);g.imageSmoothingEnabled=false;const r=rng(seed),cx=w/2,cy=h/2;
+    const blob=(x,y,rx,ry,col)=>disc(g,Math.round(x),Math.round(y),Math.max(2,Math.round(rx)),col,Math.max(2,Math.round(ry)));
+    const treeCanopy=(fu,pal)=>{
+      // TRONCO primeiro (visível abaixo da copa)
+      p(g,cx-3,cy+4,6,h*0.4,'#5a371c');
+      p(g,cx-2,cy+5,2,h*0.4,'#8a5a2e');
+      // Copa em 3 camadas (mais natural)
+      const rx=w*.43*fu,ry=h*.40*fu;
+      for(let layer=0;layer<3;layer++){
+        const lf=1-layer*0.15;
+        for(let i=0;i<12;i++){
+          const a=r()*Math.PI*2,d=Math.sqrt(r())*.6*lf;
+          blob(cx+Math.cos(a)*rx*d,cy-Math.sin(a)*ry*d*lf+layer*3,
+            rx*(.24+r()*.18)*lf,ry*(.22+r()*.16)*lf,
+            pick(r,pal.slice(0,3+layer)));
+        }
       }
     };
+    const twistedCanopy=pal=>{
+      g.strokeStyle='#5a3b20';g.lineWidth=3;
+      for(let i=0;i<4;i++){const a=-Math.PI*.85+i*.55;g.beginPath();g.moveTo(cx,cy+8);g.quadraticCurveTo(cx+Math.cos(a)*8,cy,cx+Math.cos(a)*16,cy+Math.sin(a)*12);g.stroke()}
+      for(let i=0;i<11;i++){const a=r()*6.28,d=4+r()*14;blob(cx+Math.cos(a)*d,cy-3+Math.sin(a)*d*.7,6+r()*5,4+r()*4,pick(r,pal))}
+    };
+    const palm=pal=>{
+      blob(cx,cy,5,5,'#563b27');
+      for(let i=0;i<9;i++){const a=(Math.PI*2*i/9)+r()*.18,len=13+r()*15,ex=cx+Math.cos(a)*len,ey=cy+Math.sin(a)*len*.78;g.strokeStyle=pick(r,pal.slice(1));g.lineWidth=3;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);g.stroke();for(let t=.25;t<.9;t+=.18)p(g,cx+(ex-cx)*t-3,cy+(ey-cy)*t-2,5,4,pick(r,pal))}
+      blob(cx,cy,3,3,'#b18a4c');
+    };
+    const bush=(pal,dotCol)=>{
+      for(let i=0;i<12;i++){const a=r()*Math.PI*2,d=Math.sqrt(r())*.55;blob(cx+Math.cos(a)*w*d*.35,cy+Math.sin(a)*h*d*.35,5+r()*6,4+r()*5,pick(r,pal))}
+      for(let i=0;i<9;i++)p(g,cx+(r()-.5)*w*.55,cy+(r()-.5)*h*.5,2,2,dotCol);
+    };
+    const flowerPlant=col=>{
+      for(let i=0;i<7;i++){const a=i*Math.PI*2/7,ex=cx+Math.cos(a)*(8+r()*6),ey=cy+Math.sin(a)*(8+r()*6);g.strokeStyle='#397c3e';g.lineWidth=2;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);g.stroke();blob(ex,ey,5,3,pick(r,PALETTES.fern.slice(1)))}
+      blob(cx,cy-2,4,4,col);blob(cx,cy-2,1.5,1.5,'#f6dc6b');
+    };
+    const waterLily=col=>{
+      for(let i=0;i<3;i++){const x=cx+(i-1)*12;blob(x,cy+(i%2)*4,11,8,pick(r,PALETTES.water.slice(1,4)));g.strokeStyle='#28664e';g.lineWidth=1;g.beginPath();g.moveTo(x,cy+(i%2)*4);g.lineTo(x+8,cy-2);g.stroke()}
+      for(let i=0;i<8;i++){const a=i*Math.PI/4;blob(cx+Math.cos(a)*5,cy-6+Math.sin(a)*5,3,2,col)}
+      blob(cx,cy-6,2,2,'#f6d56b');
+    };
+    const grass=pal=>{for(let i=0;i<12;i++){const a=r()*Math.PI*2,len=5+r()*10;g.strokeStyle=pick(r,pal);g.lineWidth=2;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*len,cy+Math.sin(a)*len);g.stroke()}};
+    const cactusTall=big=>{
+      const th=big?6:4,ht=big?36:24,by=h-7;
+      p(g,cx-(th>>1),by-ht,th,ht,PALETTES.cactus[2]);p(g,cx-(th>>1)+1,by-ht+1,1,ht-2,PALETTES.cactus[4]);disc(g,cx,by-ht,th>>1,PALETTES.cactus[3],th>>1);
+      p(g,cx-(big?9:6),by-ht*.62,big?9:6,th-1,PALETTES.cactus[1]);p(g,cx-(big?9:6),by-ht*.62-9,th-1,10,PALETTES.cactus[2]);
+      p(g,cx+(th>>1),by-ht*.44,big?8:5,th-1,PALETTES.cactus[1]);p(g,cx+(th>>1)+(big?5:2),by-ht*.44-8,th-1,9,PALETTES.cactus[2]);
+      if(big&&r()<.7)p(g,cx-1,by-ht-3,3,2,'#f25c54');
+    };
 
-    // ===================== ESTADO =====================
-    let biomeId = 'amazonia';
-    let map = [];
-    let collision = [];
-    let trees = [];
-    let player = { x: 0, y: 0, dir: 'down', frame: 0, moving: false, anim: 0 };
-    let cam = { x: 0, y: 0 };
-    let stick = { active: false, dx: 0, dy: 0, id: null };
-    let keys = {};
-    let toastTimer = 0;
+    const map={
+      samauma:()=>treeCanopy(1.0,PALETTES.canopy),castanheira:()=>treeCanopy(.82,PALETTES.canopy),seringueira:()=>treeCanopy(.72,PALETTES.canopy),arvoreJovem:()=>treeCanopy(.45,PALETTES.canopy),
+      jequitiba:()=>treeCanopy(.95,PALETTES.atlantic),piuva:()=>treeCanopy(.8,PALETTES.atlantic),quaresmeira:()=>treeCanopy(.75,PALETTES.quaresmeira),
+      pequizeiro:()=>twistedCanopy(PALETTES.cerrado),arvoreRetorcida:()=>twistedCanopy(PALETTES.cerrado),ipeAmarelo:()=>treeCanopy(.76,PALETTES.ipe),
+      juazeiro:()=>treeCanopy(.76,PALETTES.dark),umbu:()=>twistedCanopy(PALETTES.caatingaDry),
+      arvoreSeca:()=>{g.strokeStyle='#7a6953';g.lineWidth=3;g.beginPath();g.moveTo(cx,cy+14);g.lineTo(cx,cy+2);g.stroke();g.lineWidth=2;for(let i=0;i<6;i++){const a=-Math.PI+.3+i*.5,len=10+r()*8;g.beginPath();g.moveTo(cx,cy+4);g.lineTo(cx+Math.cos(a)*len,cy+2+Math.sin(a)*len);g.stroke()}},
+      umbuzeiroSul:()=>treeCanopy(.8,PALETTES.pampa),
+      araucaria:()=>{g.strokeStyle='#4e321b';g.lineWidth=3;for(let i=0;i<7;i++){const a=-Math.PI+.35+i*.42,ex=cx+Math.cos(a)*26,ey=cy-6+Math.sin(a)*12;g.beginPath();g.moveTo(cx,cy+8);g.lineTo(ex,ey);g.stroke();blob(ex,ey,8,4,pick(r,PALETTES.atlantic.slice(1,4)))}blob(cx,cy-12,11,5,PALETTES.atlantic[3])},
+      palmeira:()=>palm(PALETTES.palm),buriti:()=>palm(PALETTES.cerrado),palmito:()=>palm(PALETTES.atlantic),
+      mandacaruGrande:()=>cactusTall(true),mandacaru:()=>cactusTall(false),
+      xiqueXique:()=>{for(let i=-2;i<=2;i++){const bx=cx+i*5,by=h-6-Math.abs(i)*2;p(g,bx-2,by-10,4,10,PALETTES.cactus[i%2?2:1]);p(g,bx-1,by-9,1,8,PALETTES.cactus[4])}},
+      macambira:()=>{for(let i=0;i<10;i++){const a=i*Math.PI*2/10,len=9+r()*5;g.strokeStyle=i%2?'#6b8e3e':'#9ab856';g.lineWidth=2;g.beginPath();g.moveTo(cx,cy+2);g.lineTo(cx+Math.cos(a)*len,cy+2+Math.sin(a)*len*.75);g.stroke()}blob(cx,cy+1,3,3,'#d94e34')},
+      arbusto:()=>bush(PALETTES.dark,'#a8c85a'),arbustoCerrado:()=>bush(PALETTES.cerrado,'#ffe169'),arbustoSeco:()=>bush(PALETTES.caatingaDry,'#d9c58f'),arbustoPampa:()=>bush(PALETTES.pampa,'#c59be8'),
+      samambaia:()=>{for(let i=0;i<8;i++){const a=i*Math.PI/4,ex=cx+Math.cos(a)*14,ey=cy+Math.sin(a)*14;g.strokeStyle=PALETTES.fern[1];g.lineWidth=2;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);g.stroke();blob(ex,ey,4,3,PALETTES.fern[3])}},
+      heliconia:()=>flowerPlant('#e85c38'),bromelia:()=>flowerPlant('#e4a33c'),florCerrado:()=>flowerPlant('#ffd43b'),florPampa:()=>flowerPlant('#a66ee8'),
+      'vitóriaRegia':()=>waterLily('#ef9fca'),aguape:()=>waterLily('#b37be8'),
+      capim:()=>grass(PALETTES.fern),capimDourado:()=>grass(PALETTES.ipe),capimSeco:()=>grass(PALETTES.caatingaDry),capimPampa:()=>grass(PALETTES.pampa),
+      capimTufo:()=>{for(let i=0;i<7;i++){const bx=cx+(r()-0.5)*10,hgt=4+r()*8;g.strokeStyle=pick(r,['#5a9e3e','#7cbf4a','#9dd456']);g.lineWidth=1;g.beginPath();g.moveTo(bx,cy+6);g.lineTo(bx+(r()-0.5)*3,cy+6-hgt);g.stroke()}p(g,cx-1,cy-2,2,1,'#c8e86a')},
+      'cipó':()=>{g.strokeStyle='#28633a';g.lineWidth=3;g.beginPath();g.moveTo(3,cy+8);g.bezierCurveTo(w*.25,2,w*.7,h-3,w-4,cy-7);g.stroke()},
+      frutos:()=>{bush(PALETTES.dark,'#a8c85a');for(let i=0;i<4;i++)blob(w/2+(r()-.5)*16,h/2+(r()-.5)*12,2.5,2.5,'#e8b83f')}
+    };
+    (map[type]??map.arbusto)();
+    crispSprite(c,['samauma','castanheira','seringueira','arvoreJovem','jequitiba','piuva','quaresmeira','pequizeiro','arvoreRetorcida','ipeAmarelo','juazeiro','umbu','umbuzeiroSul','araucaria','arbusto','arbustoCerrado','arbustoSeco','arbustoPampa','frutos'].includes(type));
+    outlinePx(c,'#0c1f10');
+    return c;
+  }
+}
+let flora=new FloraBiomas({pixelScale:2,seed:2026});
 
-    function currentBiome() { return BIOMES[biomeId]; }
+/* ==================== SPRITESHEETS ==================== */
+const JAGUAR_SHEET_SRC='./onca_animacoes.png',JAGUAR_SCALE=0.62,JAGUAR_FACES=1;
+const jaguarRows={walk:[],run:[],front:[],back:[],rest:[],ready:false};
+const BOTO={img:new Image(),ok:false};
+BOTO.img.onload=()=>{BOTO.ok=true};BOTO.img.src='./boto_animacoes.png';
 
-    // ===================== GERAÇÃO DO MAPA =====================
-    function generateMap() {
-      const bm = currentBiome();
-      map = Array.from({ length: WORLD_H }, () => Array(WORLD_W).fill(0));
-      collision = Array.from({ length: WORLD_H }, () => Array(WORLD_W).fill(0));
-      trees = [];
+const SLOTHS={crawl_to_sit:{frames:[],ready:false},climb:{frames:[],ready:false},sleep:{frames:[],ready:false},walk_side:{frames:[],ready:false},hang_a:{frames:[],ready:false},hang_b:{frames:[],ready:false},walk_back:{frames:[],ready:false}};
+loadSheetMap(SLOTHS,k=>`${k}.png`,{targetHeight:10,maxScale:0.15,minArea:16});
 
-      // Rio sinuoso
-      for (let y = 0; y < WORLD_H; y++) {
-        const wave = Math.sin(y * 0.18) * 7 + Math.sin(y * 0.07) * 3;
-        const center = Math.floor(WORLD_W * 0.45 + wave);
-        const width = 2 + Math.floor((Math.sin(y * 0.25) + 1) * 1.2);
-        for (let x = center - width; x <= center + width; x++) {
-          if (x >= 0 && x < WORLD_W) {
-            map[y][x] = 2; // água
-            collision[y][x] = 1;
-          }
-        }
-      }
+const JACARE_SHEETS={
+  river:{file:'Jacaré no rio.png',frames:[],ready:false},
+  water_io:{file:'Jacaré entrando e saindo da água.png',frames:[],ready:false},
+  rest:{file:'Jacaré descansando.png',frames:[],ready:false},
+  dive:{file:'Jacaré mergulhando.png',frames:[],ready:false},
+  back:{file:'Jacaré de costas.png',frames:[],ready:false},
+  front:{file:'Jacaré de frente.png',frames:[],ready:false},
+  walk:{file:'Jacaré caminhando.png',frames:[],ready:false}
+};
+loadSheetMap(JACARE_SHEETS,k=>JACARE_SHEETS[k].file,{targetHeight:15,maxScale:0.28,minArea:18});
 
-      // Ponte
-      const bridgeY = Math.floor(WORLD_H / 2);
-      for (let y = bridgeY - 1; y <= bridgeY + 1; y++) {
-        for (let x = 0; x < WORLD_W; x++) {
-          if (map[y][x] === 2) {
-            map[y][x] = 5;
-            collision[y][x] = 0;
-          }
-        }
-      }
+function getJacareFrame(a,speed){
+  const inWater=isWater(a.x,a.y),nearShore=Math.abs(a.y-waterTop(a.x))<26,vert=Math.abs(a.vy)>Math.abs(a.vx)*1.25;
+  let key='river';
+  if(a.state==='resting'||speed<2)key=inWater?'river':'rest';
+  else if(inWater){const diving=((a.phase/28)%1)>.62;key=diving?'dive':nearShore?'water_io':vert?(a.vy<0?'back':'front'):'river'}
+  else key=nearShore?'water_io':vert?(a.vy<0?'back':'front'):'walk';
+  for(const k of[key,'walk','river','rest','water_io','front','back','dive']){
+    const en=JACARE_SHEETS[k];
+    if(en?.ready&&en.frames.length)return{frame:en.frames[Math.floor(a.phase*(k==='rest'?.4:1.35))%en.frames.length],noMirror:k==='front'||k==='back',inWater};
+  }
+  return null;
+}
 
-      // Caminhos
-      for (let i = 0; i < 25; i++) {
-        let cx = 5 + Math.floor(Math.random() * (WORLD_W - 10));
-        let cy = 5 + Math.floor(Math.random() * (WORLD_H - 10));
-        for (let s = 0; s < 16; s++) {
-          if (cx > 2 && cx < WORLD_W - 3 && cy > 2 && cy < WORLD_H - 3 && map[cy][cx] === 0) {
-            map[cy][cx] = 1;
-          }
-          cx += Math.floor(Math.random() * 3) - 1;
-          cy += Math.floor(Math.random() * 3) - 1;
-        }
-      }
+function getSlothFrame(a,speed){
+  let key='walk_side';
+  if(a.state==='tree_climb'||a.state==='tree_descend')key='climb';
+  else if(a.state==='tree_hang'||a.state==='tree_move')key=Math.sin(a.phase*.35)>0?'hang_a':'hang_b';
+  else if(a.state==='hiding'||a.state==='resting'||(a.state==='idle'&&speed<=1.5))key='sleep';
+  else if(a.state==='eat'||a.state==='drink')key='crawl_to_sit';
+  else if(speed>2.0)key=Math.abs(a.vy)>Math.abs(a.vx)*1.2&&a.vy<0?'walk_back':'walk_side';
+  const en=SLOTHS[key];
+  return en?.ready&&en.frames.length?{frame:en.frames[Math.floor(a.phase*.45)%en.frames.length]}:null;
+}
 
-      // Árvores
-      const treeDensity = biomeId === 'pampa' ? 0.06 : biomeId === 'caatinga' ? 0.10 : 0.18;
-      for (let y = 2; y < WORLD_H - 2; y++) {
-        for (let x = 2; x < WORLD_W - 2; x++) {
-          if (map[y][x] === 0 && Math.random() < treeDensity) {
-            let nearWater = false;
-            for (let dy = -2; dy <= 2; dy++)
-              for (let dx = -2; dx <= 2; dx++)
-                if (map[y + dy]?.[x + dx] === 2) nearWater = true;
-            if (!nearWater) {
-              map[y][x] = 3;
-              collision[y][x] = 1;
-              trees.push({ x, y, variant: Math.floor(Math.random() * 4) });
-            }
-          }
-        }
-      }
+(()=>{
+  const img=new Image();
+  img.onload=()=>{
+    try{
+      const[c,g]=cv(img.width,img.height);g.drawImage(img,0,0);
+      const id=g.getImageData(0,0,c.width,c.height),d=id.data;
+      for(let i=0;i<d.length;i+=4){const r=d[i],gr=d[i+1],b=d[i+2];if((r>238&&gr>238&&b>238)||(r>205&&gr<65&&b>205))d[i+3]=0}
+      g.putImageData(id,0,0);
+      const cols=8,rows=5,fw=Math.floor(c.width/cols),fh=Math.floor(c.height/rows),rowNames=['walk','run','front','back','rest'];
+      const bbox=(cx,cy)=>{const dd=g.getImageData(cx*fw,cy*fh,fw,fh).data;let x0=fw,y0=fh,x1=-1,y1=-1;for(let y=0;y<fh;y++)for(let x=0;x<fw;x++)if(dd[(y*fw+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return x1<0?null:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}};
+      rowNames.forEach((name,r)=>{
+        const boxes=Array.from({length:cols},(_,k)=>bbox(k,r));
+        const W=Math.ceil(Math.max(...boxes.map(b=>b?b.w:1))*JAGUAR_SCALE)+4,H=Math.ceil(Math.max(...boxes.map(b=>b?b.h:1))*JAGUAR_SCALE)+4;
+        jaguarRows[name]=boxes.map((bx,k)=>{
+          const[fc,fg]=cv(W,H);
+          if(bx){const dw=Math.max(1,Math.round(bx.w*JAGUAR_SCALE)),dh=Math.max(1,Math.round(bx.h*JAGUAR_SCALE));fg.imageSmoothingEnabled=true;fg.imageSmoothingQuality='high';fg.drawImage(c,k*fw+bx.x,r*fh+bx.y,bx.w,bx.h,((W-dw)>>1),H-dh-2,dw,dh);const fd=fg.getImageData(0,0,W,H),a=fd.data;for(let i=3;i<a.length;i+=4)a[i]=a[i]>110?255:0;fg.putImageData(fd,0,0);outlinePx(fc,'#1a1008')}
+          return fc;
+        });
+      });
+      jaguarRows.ready=true;
+    }catch{}
+  };
+  img.src=encodeURI(JAGUAR_SHEET_SRC);
+})();
 
-      // Penhascos / elevações
-      for (let i = 0; i < 14; i++) {
-        const cx = 6 + Math.floor(Math.random() * (WORLD_W - 12));
-        const cy = 6 + Math.floor(Math.random() * (WORLD_H - 12));
-        const w = 2 + Math.floor(Math.random() * 3);
-        const h = 1 + Math.floor(Math.random() * 2);
-        for (let dy = -h; dy <= h; dy++) {
-          for (let dx = -w; dx <= w; dx++) {
-            const nx = cx + dx, ny = cy + dy;
-            if (nx > 1 && nx < WORLD_W - 2 && ny > 1 && ny < WORLD_H - 2) {
-              if (map[ny][nx] === 0 || map[ny][nx] === 1) {
-                map[ny][nx] = 4;
-                collision[ny][nx] = 1;
-              }
-            }
-          }
-        }
-      }
+function getJaguarAnimFrame(a,speed){
+  if(!jaguarRows.ready)return null;
+  const rowKey=a.state==='resting'?'rest':(speed>38||a.state==='hunt')?'run':speed>4?(Math.abs(a.vy)>Math.abs(a.vx)*1.15?(a.vy<0?'back':'front'):'walk'):((a.state==='drink'||a.state==='eat')?'front':'rest');
+  const frames=jaguarRows[rowKey]||jaguarRows.walk;
+  return frames?.length?{frame:frames[speed<=4&&rowKey==='walk'?0:(Math.floor(a.phase*1.7)%frames.length)],rowKey}:null;
+}/* ==================== ESTADO DO MUNDO & FAUNA ==================== */
+const state={worldW:2100,worldH:1480,biomeId:'amazonia',charType:'male',player:{x:440,y:460,targetX:null,targetY:null,walkFrame:0,dx:0,dy:1,moving:false,inWater:false},ambientAnimals:[],hidingSpots:[],trees:[],nests:[],obs:[],pebbles:[],flowers:[],riverFlora:[],motes:[],keys:{},stick:{active:false,id:null,dx:0,dy:0},effects:[],time:0,transitionCool:0,bake:null};
+const currentBiome=()=>BIOMES[state.biomeId]||BIOMES.amazonia;
 
-      // Flores
-      for (let y = 1; y < WORLD_H - 1; y++) {
-        for (let x = 1; x < WORLD_W - 1; x++) {
-          if (map[y][x] === 0 && Math.random() < 0.05) map[y][x] = 6;
-        }
-      }
+function waterTop(x){
+  const m=currentBiome().waterMode;
+  if(m==='south_river')return state.worldH-210+Math.sin(x*.011)*16+Math.sin(x*.042+1)*6;
+  if(m==='wetland_marsh')return state.worldH-290+Math.sin(x*.009)*48+Math.cos(x*.023)*18;
+  if(m==='coastal_river')return state.worldH-195+Math.sin(x*.013)*22;
+  if(m==='vereda_stream')return state.worldH-150+Math.sin(x*.014)*28;
+  if(m==='pampa_stream')return state.worldH-155+Math.sin(x*.01)*18;
+  return state.worldH-125+Math.sin(x*.02)*24;
+}
+const isWater=(x,y)=>y>=waterTop(x)+3;
 
-      // Spawn limpo
-      const sx = Math.floor(WORLD_W / 2);
-      const sy = Math.floor(WORLD_H / 2) + 4;
-      for (let y = sy - 3; y <= sy + 3; y++)
-        for (let x = sx - 3; x <= sx + 3; x++) {
-          if (y >= 0 && y < WORLD_H && x >= 0 && x < WORLD_W) {
-            map[y][x] = 0;
-            collision[y][x] = 0;
-          }
-        }
+const BANK={capivara:1,garca_fauna:1,tuiuiu:1};
+const HERD={capivara:1,arara_comum:1,tucano:1,ema:1,quero_quero:1,asa_branca:1};
+const PREY={cutia:1,capivara:1,preguica_comum:1,prea:1,tatu:1,calango:1};
+const EATERS={capivara:1,cutia:1,preguica_comum:1,tucano:1,arara_comum:1,arara_azul:1,prea:1,ema:1,mico_leao:1,tatu:1,asa_branca:1,quero_quero:1};
+const DRINKERS={capivara:1,cutia:1,onca:1,garca_fauna:1,tuiuiu:1,lobo_guara:1,graxaim:1,prea:1,tatu:1,ema:1,seriema:1,carcara:1,quero_quero:1,asa_branca:1,mico_leao:1,preguica_comum:1};
+const TREE_BIRDS={tucano:1,arara_comum:1,arara_azul:1,asa_branca:1,carcara:1};
+const getCanopyScreenY=t=>t.y-(['palmeira','buriti','palmito'].includes(t.canopyType)?22:flora.dimensions(t.canopyType).h*.40*t.scale+10);
 
-      player.x = sx * TILE + 8;
-      player.y = sy * TILE + 8;
+const AN={
+  capivara:{label:'Capivara',t:'quad',bw:9,bh:5,c:['#4f3018','#9e6b38','#cfa068'],hd:4,leg:3,ear:2,snout:3,tail:1},
+  onca:{label:'Onça-Pintada',t:'quad',bw:9,bh:5,c:['#5e2d08','#eba832','#fae08c'],hd:4,leg:4,ear:2,snout:2,tail:8},
+  lobo_guara:{label:'Lobo-Guará',t:'quad',bw:7,bh:4,c:['#2b1a12','#d96b27','#f5a65b'],hd:3,leg:6,ear:3,snout:3,tail:5},
+  graxaim:{label:'Graxaim-do-Campo',t:'quad',bw:6,bh:3,c:['#3d3f42','#7a8085','#c2c7cc'],hd:3,leg:3,ear:2,snout:2,tail:5},
+  tatu:{label:'Tatu-Bola',t:'quad',bw:6,bh:3,c:['#423426','#8c7358','#c4ab8c'],hd:2,leg:2,ear:1,snout:2,tail:3},
+  tamandua:{label:'Tamanduá-Bandeira',t:'quad',bw:8,bh:4,c:['#242220','#5c5650','#b8b0a6'],hd:3,leg:3,ear:1,snout:5,tail:7},
+  prea:{label:'Preá',t:'quad',bw:4,bh:3,c:['#4a3b2c','#8c755c','#c4ae93'],hd:2,leg:1,ear:1,snout:1,tail:0},
+  preguica_comum:{label:'Preguiça-de-Bentinho',t:'quad',bw:4,bh:3,c:['#473829','#917e64','#cfc09c'],hd:2,leg:2,ear:1,snout:1,tail:1},
+  mico_leao:{label:'Mico-Leão-Dourado',t:'quad',bw:5,bh:3,c:['#8c3e08','#f28c18','#ffd15c'],hd:3,leg:3,ear:1,snout:1,tail:6},
+  cutia:{label:'Cutia-Vermelha',t:'quad',bw:5,bh:3,c:['#452a16','#945f2d','#c99357'],hd:3,leg:2,ear:1,snout:2,tail:1},
+  tucano:{label:'Tucano-Toco',t:'bird',canFly:1,bw:4,bh:4,neck:2,leg:2,c:['#121212','#242424','#f7f2e4'],beak:'#f79e1b',bk:7,bkh:2,tail:4},
+  arara_comum:{label:'Arara-Vermelha',t:'bird',canFly:1,bw:4,bh:5,neck:2,leg:1,c:['#6e1111','#e83628','#ffd43b'],wing:'#2b72e0',tail:8,beak:'#f5f0e4'},
+  arara_azul:{label:'Arara-Azul-Grande',t:'bird',canFly:1,bw:4,bh:5,neck:2,leg:1,c:['#0d2666','#1f6feb','#ffd43b'],wing:'#58a6ff',tail:9,beak:'#242424'},
+  ema:{label:'Ema',t:'bird',canFly:0,bw:6,bh:5,neck:6,leg:7,c:['#4f4c46','#8c877d','#c9c3b8'],beak:'#d4a24a',tail:3},
+  seriema:{label:'Seriema',t:'bird',canFly:0,bw:4,bh:4,neck:5,leg:6,c:['#5c5244','#a89882','#dfd3c3'],beak:'#e85c38',tail:4},
+  tuiuiu:{label:'Tuiuiú',t:'bird',canFly:1,bw:5,bh:4,neck:6,leg:7,c:['#1f1f1f','#f7f5ee','#ffffff'],beak:'#1f1f1f',tail:2},
+  asa_branca:{label:'Asa-Branca',t:'bird',canFly:1,bw:4,bh:3,neck:2,leg:2,c:['#4a4e54','#8e96a0','#f2f5f7'],beak:'#444',tail:4},
+  carcara:{label:'Carcará',t:'bird',canFly:1,bw:4,bh:4,neck:2,leg:3,c:['#2b1d14','#66442c','#f2e4cf'],beak:'#f08c28',tail:4},
+  quero_quero:{label:'Quero-Quero',t:'bird',canFly:1,bw:4,bh:3,neck:2,leg:4,c:['#26292e','#7d848c','#f7f7f7'],beak:'#e85c5c',tail:3},
+  garca_fauna:{label:'Garça-Branca',t:'bird',canFly:1,bw:4,bh:3,neck:6,leg:7,c:['#889e9a','#f7f5ee','#ffffff'],beak:'#f0b638',tail:1},
+  jacare_comum:{label:'Jacaré',t:'long',len:16,th:3,c:['#18361e','#46873e','#8ac262'],water:1},
+  boto:{label:'Boto-Cor-de-Rosa',t:'long',len:14,th:3,c:['#783556','#eb7fa8','#ffc2d9'],water:1},
+  calango:{label:'Calango-da-Caatinga',t:'long',len:10,th:2,c:['#453c28','#8a7b52','#c7b887'],water:0},
+  lambari:{label:'Peixe Nativo',t:'fish',len:8,c:['#345566','#c4e0eb','#ffffff']},
+  morpho:{label:'Borboleta Morpho-Azul',t:'fly',c:['#082461','#3391ff','#cce9ff']}
+};
+
+function animalSprite(kind,f){
+  return getCache(animalCache,'br_an_'+kind+f,()=>{
+    const s=AN[kind]||AN.cutia,[c,g]=cv(42,36),gy=29,cx=19,[d,m,l]=s.c,sit=f===0&&s.t!=='fish'&&s.t!=='fly',fly=f===3&&s.canFly;
+    if(s.t==='quad'){
+      const legH=sit?2:s.leg,cy=gy-legH-s.bh+(sit?2:0),hx=cx+s.bw,hy=cy-(s.bh>>1)+(sit?2:0);
+      [[cx-s.bw+1,0],[cx-s.bw+4,1],[cx+s.bw-5,1],[cx+s.bw-2,0]].forEach(([x,a],i)=>p(g,x,gy-Math.max(1,legH-(!sit&&a===(f===1?1:0)?1:0)),2,Math.max(1,legH-(!sit&&a===(f===1?1:0)?1:0)),i%2?shade(d,.22):d));
+      if(s.tail)p(g,cx-s.bw-s.tail+1,cy+(sit?1:-1),s.tail,2,d);
+      disc(g,cx,cy,s.bw+1,d,s.bh+1);disc(g,cx,cy-1,s.bw,m,s.bh);disc(g,cx-1,cy-2,Math.max(1,s.bw-4),l,Math.max(1,s.bh-3));
+      disc(g,hx,hy,s.hd+1,d);disc(g,hx,hy,s.hd,m);p(g,hx+s.hd-1,hy-1,s.snout,s.hd-1,m);p(g,hx+1,hy-2,2,2,'#111');
+      if(kind==='onca')for(let r=0;r<2;r++)for(let k=-s.bw+2+(r?2:0);k<s.bw-2;k+=4)p(g,cx+k,cy-s.bh+1+r*3,2,2,d);
+      if(kind==='preguica_comum')p(g,hx-1,cy,2,legH+3,d);
+    }else if(s.t==='bird'){
+      const legH=fly||sit?1:s.leg,cy=gy-legH-s.bh+(sit?2:0),hx=cx+s.bw,hy=cy-s.bh-(sit?Math.max(1,s.neck-3):s.neck);
+      if(!fly){p(g,cx-1,gy-legH,1,legH,'#d4a24a');p(g,cx+2,gy-legH,1,legH,'#d4a24a')}
+      if(s.tail)p(g,cx-s.bw-2,cy,2,s.tail,d);
+      p(g,hx-3,hy,2,cy-hy,m);disc(g,cx,cy,s.bw+1,d,s.bh+1);disc(g,cx,cy-1,s.bw,m,s.bh);disc(g,cx-1,cy-2,Math.max(1,s.bw-3),l,Math.max(1,s.bh-3));
+      p(g,hx-1,hy,s.bk||3,s.bkh||1,s.beak||'#444');p(g,hx-2,hy-1,2,2,'#111');
+    }else if(s.t==='long'){
+      const y0=gy-s.th-2,x0=cx-(s.len>>1)-2;
+      for(let i=0;i<s.len;i++)p(g,x0+i,y0,1,s.th,m);
+      p(g,x0+s.len,y0+((s.th/3)|0),3+(s.th>>1),s.th-1,m);p(g,x0+s.len,y0,2,2,'#ffd23f');
+    }else if(s.t==='fish'){
+      const hl2=s.len>>1;disc(g,cx,17,hl2+1,d,4);disc(g,cx,17,hl2,m,3);disc(g,cx,17,hl2-1,l,1);
+    }else{
+      const o=f===1?5:3;disc(g,cx-3,15,4,d,o+1);disc(g,cx-3,15,3,m,o);disc(g,cx+3,15,4,d,o+1);disc(g,cx+3,15,3,m,o);
     }
+    outlinePx(c,'#1a1008');return c;
+  });
+}
 
-    // ===================== DESENHO =====================
-    function drawGrass(px, py, tx, ty, bm) {
-      const v = (tx * 13 + ty * 7) % 3;
-      ctx.fillStyle = bm.ground[v];
-      ctx.fillRect(px, py, TILE, TILE);
-      // detalhe
-      if ((tx * 17 + ty * 31) % 9 < 2) {
-        ctx.fillStyle = bm.ground[3];
-        ctx.fillRect(px + 3, py + 4, 2, 2);
-        ctx.fillRect(px + 10, py + 9, 2, 2);
-      }
+function heroSprite(dir,step,fem,swimming=false){
+  return getCache(spriteCache,`h_br_${dir}${step}${fem?1:0}${swimming?'_sw':''}`,()=>{
+    const[c,g]=cv(24,32),cx=12,bob=step%2?-1:0,a=step===1?2:0,b=step===3?2:0,sw=step===1?2:step===3?-2:0;
+    const t=(swimming?16:14)+bob,h=(swimming?12:9)+bob,jk=fem?'#a8325a':'#1f6f8b',hair='#7a3f1e',skin='#f6c9a0';
+    if(!swimming){p(g,cx-4,21,3,6-a,'#b98d5c');p(g,cx+1,21,3,6-b,'#b98d5c');p(g,cx-5,27-a,4,3,'#5a3418');p(g,cx+1,27-b,4,3,'#5a3418')}
+    p(g,cx-5+sw*.3,t,10,swimming?5:7,jk);
+    disc(g,cx,h,6,hair,6);disc(g,cx,h+2,4,skin,4);
+    p(g,cx-6,h-4,12,2,'#e8b030');
+    if(dir!=='up'){p(g,cx-2,h+1,1,2,'#111');p(g,cx+2,h+1,1,2,'#111')}
+    if(fem){p(g,cx-7,h+2,2,5,hair);p(g,cx+5,h+2,2,5,hair)}
+    outlinePx(c,'#1a0e08');
+    if(dir==='left'){const[fc,fg]=cv(24,32);fg.translate(24,0);fg.scale(-1,1);fg.drawImage(c,0,0);return fc}
+    return c;
+  });
+}
+
+function nestSprite(hasEggs=true){
+  return getCache(spriteCache,`br_nest_${hasEggs?1:0}`,()=>{
+    const[c,g]=cv(16,10);disc(g,8,6,6,'#5c3a1e',3);p(g,3,4,10,3,'#7d512b');p(g,4,3,8,2,'#a87442');
+    if(hasEggs){p(g,6,2,2,2,'#f7f3e8');p(g,9,2,2,2,'#e8e2d3')}
+    outlinePx(c,'#1a0f07');return c;
+  });
+}
+
+function logSprite(w,h,vert,seed,dry){
+  return getCache(spriteCache,`br_lg_${w}_${h}_${vert?1:0}_${seed}_${dry?1:0}`,()=>{
+    const L=vert?h:w,T=vert?w:h,R=rng(seed*7+L),[c,g]=cv(L+8,T+12),ox=4,oy=6+(T>>1),rad=Math.max(5,T>>1);
+    p(g,ox,oy-rad,L,rad*2,dry?'#69553c':'#4a2c16');p(g,ox,oy-rad,L,3,dry?'#9c8363':'#84552f');
+    if(!dry)for(let x=ox+6;x<ox+L-6;x+=10)if(R()<.6)disc(g,x,oy-rad+1,3,'#2f8f46',2);
+    outlinePx(c,'#12100c');
+    if(!vert)return c;
+    const[r,rg]=cv(T+12,L+8);rg.translate(T+12,0);rg.rotate(Math.PI/2);rg.drawImage(c,0,0);return r;
+  });
+}
+
+const standTrunk=t=>getCache(spriteCache,`stk_${t.seed}_${t.giant?1:0}_${t.dry?1:0}`,()=>{
+  const tw=t.giant?16:10,h=t.giant?34:26,[c,g]=cv(tw+10,h+2),x0=5;
+  p(g,x0,0,tw,h-4,t.dry?'#78644a':'#5a371c');p(g,x0,0,3,h-4,t.dry?'#a69072':'#8a5a2e');
+  p(g,x0-3,h-6,tw+6,4,t.dry?'#78644a':'#5a371c');
+  outlinePx(c,'#140c06');return c;
+});
+
+const pebbleSprite=(i,dry)=>getCache(spriteCache,`br_peb_${i}_${dry?1:0}`,()=>{
+  const rx=4+(i%3),ry=3+(i%2),[c,g]=cv(rx*2+8,ry*2+8);
+  const bx=c.width>>1,by=c.height>>1;
+  disc(g,bx,by,rx,'#3a4a42',ry);
+  disc(g,bx,by-1,rx-1,dry?'#a89070':'#6b7a70',ry-1);
+  p(g,bx-rx+2,by-ry,3,1,'#c8d8c8');
+  if(rx>4)p(g,bx-2,by+ry-2,4,2,'#4a7a3e');
+  outlinePx(c,'#141f16');return c;
+});
+
+const fenceSprite=()=>getCache(spriteCache,'br_fence',()=>{
+  const[c,g]=cv(24,16);
+  p(g,2,6,2,8,'#6b4423');p(g,20,6,2,8,'#6b4423');
+  p(g,1,8,22,2,'#8a5a2e');p(g,1,11,22,2,'#8a5a2e');
+  p(g,2,5,2,2,'#a87842');p(g,20,5,2,2,'#a87842');
+  outlinePx(c,'#140c06');return c;
+});
+
+/* ==================== DESENHO DAS ENTIDADES & IA ==================== */
+function drawBotoInWater(a,x,y){
+  const sp=Math.hypot(a.vx,a.vy),vert=Math.abs(a.vy)>Math.abs(a.vx)*1.3,cyc=(a.phase/34)%1,jump=cyc<.15&&sp>3,deep=!jump&&cyc>=.15&&cyc<.52;
+  const subY=jump?(8-Math.sin((cyc/.15)*Math.PI)*20):(deep?11:8+Math.sin(a.phase*.7)*1.2),dir=a.fx<0?-1:1;
+  ctx.save();if(!jump){ctx.beginPath();ctx.rect(x-24,y-26,48,27);ctx.clip()}
+  if(BOTO.ok){
+    const row=jump?4:vert?(a.vy>0?2:3):sp>14?1:sp>2?0:5,f=jump?Math.floor((cyc/.15)*8)%8:Math.floor(a.phase*1.5)%8;
+    ctx.translate(x,(y+subY)|0);ctx.scale((row===2||row===3)?1:dir,1);ctx.globalAlpha=jump?.96:.84;ctx.drawImage(BOTO.img,f*56,row*56,56,56,-20,-30,40,40);
+  }else{
+    const spr=animalSprite('boto',Math.floor(a.phase*.9)%2+1);ctx.translate(x,(y+subY)|0);ctx.scale(dir,1);ctx.globalAlpha=jump?.95:.82;ctx.drawImage(spr,-20,-29);
+  }
+  ctx.restore();
+  ctx.strokeStyle='rgba(210,248,255,.65)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y+1,12,3.5,0,0,Math.PI*2);ctx.stroke();
+}
+
+function drawAmbient(a){
+  const x=a.x|0,y=a.y|0;if(a.hiddenTimer>0)return;
+  if(a.deadTimer>0){ctx.save();ctx.globalAlpha=Math.min(1,a.deadTimer/2.5);shadow(x,y+2,16);ctx.translate(x,y+1);ctx.scale(a.fx<0?-1:1,-.78);ctx.drawImage(animalSprite(a.kind,0),-20,-26);ctx.restore();return}
+  if(a.kind==='onca'){
+    const jf=getJaguarAnimFrame(a,Math.hypot(a.vx,a.vy));
+    if(jf?.frame){shadow(x,y+2,16);ctx.save();ctx.translate(x,y);ctx.scale(((jf.rowKey==='walk'||jf.rowKey==='run')?(a.fx<0?-1:1):1)*JAGUAR_FACES,1);ctx.drawImage(jf.frame,(-jf.frame.width/2)|0,(-jf.frame.height+3)|0);ctx.restore();return}
+  }
+  if(a.kind==='preguica_comum'){
+    const inTree=['tree_climb','tree_hang','tree_move','tree_descend'].includes(a.state),sf=getSlothFrame(a,Math.hypot(a.vx,a.vy));
+    if(!inTree)shadow(x,y+1,6);
+    ctx.save();if(a.state==='hiding')ctx.globalAlpha=.52;
+    ctx.translate(x,(y-(inTree?(a.treeLift||18):0))|0);ctx.scale(a.fx<0?-1:1,1);
+    if(sf?.frame)ctx.drawImage(sf.frame,(-sf.frame.width/2)|0,(-sf.frame.height+2)|0);
+    else{ctx.scale(.45,.45);ctx.drawImage(animalSprite('preguica_comum',0),-20,-29)}
+    ctx.restore();return;
+  }
+  if(a.kind==='jacare_comum'){
+    const jf=getJacareFrame(a,Math.hypot(a.vx,a.vy));
+    if(jf?.frame){
+      if(!jf.inWater)shadow(x,y+1,18);
+      ctx.save();if(jf.inWater){ctx.beginPath();ctx.rect(x-26,y-24,52,26);ctx.clip()}
+      ctx.translate(x,(y+(jf.inWater?2:0))|0);ctx.scale(jf.noMirror?1:(a.fx<0?-1:1),1);ctx.drawImage(jf.frame,(-jf.frame.width/2)|0,(-jf.frame.height+3)|0);ctx.restore();return;
     }
+  }
+  if(a.kind==='boto'){drawBotoInWater(a,x,y);return}
+  const s=AN[a.kind]||AN.cutia,mv=Math.hypot(a.vx,a.vy)>4,wet=s.t==='fish'||s.water,perched=a.state==='perched';
+  const f=perched?0:(s.canFly&&a.alt>6?3:(mv?(Math.floor(a.phase*.9)%2+1):0));
+  const lift=perched?(a.perchLift||24):(s.t==='fly'?18+Math.sin(a.phase*.7)*4:(s.t==='fish'?-12:a.alt));
+  if(!perched&&!wet)shadow(x,y+1,Math.max(10,(s.bw||8)*2+6));
+  ctx.save();if(a.state==='hiding')ctx.globalAlpha=.48;
+  ctx.translate(x,(y-lift)|0);ctx.scale(a.fx<0?-1:1,1);ctx.drawImage(animalSprite(a.kind,f),-20,-29);ctx.restore();
+}
 
-    function drawPath(px, py, tx, ty, bm) {
-      ctx.fillStyle = bm.path;
-      ctx.fillRect(px, py, TILE, TILE);
-      ctx.fillStyle = bm.pathBorder;
-      if ((tx + ty) % 3 === 0) {
-        ctx.fillRect(px + 2, py + 3, 3, 2);
-        ctx.fillRect(px + 9, py + 10, 3, 2);
-      }
+const findTree=(x,y,maxD=380,ex=null)=>{let b=null,bd=maxD;for(const t of state.trees){if(t===ex||t.canopyType==='arvoreSeca'||t.canopyType==='mandacaruGrande')continue;const d=Math.hypot(t.x-x,t.y-y);if(d<bd){bd=d;b=t}}return b};
+const findHide=(x,y,tx,ty)=>{let b=null,sc=Infinity;for(const h of state.hidingSpots){const d=Math.hypot(h.x-x,h.y-y);if(d>260||d<8||Math.hypot(h.x-tx,h.y-ty)<75)continue;const s=d-Math.hypot(h.x-tx,h.y-ty)*.55;if(s<sc){sc=s;b=h}}return b};
+
+function updateAmbient(a,dt){
+  const st=state,s=AN[a.kind]||AN.cutia,wet=s.t==='fish'||!!s.water,bank=!!BANK[a.kind];
+  a.phase+=dt*(a.kind==='preguica_comum'?2:5);a.t=(a.t||0)-dt;
+  if(a.huntCooldown>0)a.huntCooldown=Math.max(0,a.huntCooldown-dt);
+  if(a.deadTimer>0){if((a.deadTimer-=dt)<=0){a.deadTimer=0;a.hiddenTimer=4+Math.random()*4}return}
+  if(a.hiddenTimer>0){if((a.hiddenTimer-=dt)<=0){a.x=140+Math.random()*(st.worldW-280);a.y=110+Math.random()*(waterTop(a.x)-190);a.state='roam';a.t=1.2;a.treeLift=0}return}
+
+  if(a.kind==='preguica_comum'){
+    if(a.state==='seek_tree'){
+      const tr=a.targetTree||findTree(a.x,a.y,420);
+      if(!tr){a.state='roam';a.t=1}
+      else{a.targetTree=tr;const dx=tr.x-a.x,dy=(tr.y+4)-a.y,dd=Math.hypot(dx,dy);if(dd<11){a.x=tr.x;a.y=tr.y+4;a.vx=a.vy=0;a.state='tree_climb';a.t=3;a.treeLift=a.treeLift||0;a.maxLift=Math.max(16,Math.min(34,tr.y-getCanopyScreenY(tr)-6))}else{a.vx=dx/dd*11;a.vy=dy/dd*9.5}}
+    }else if(a.state==='tree_climb'){a.vx=a.vy=0;a.treeLift=Math.min(a.maxLift||22,(a.treeLift||0)+dt*7.5);if((a.treeLift||0)>=(a.maxLift||22)||a.t<=0){a.state='tree_hang';a.t=6.5+Math.random()*5}return}
+    else if(a.state==='tree_hang'){const tr=a.targetTree;a.vx=Math.sin(a.phase*.26)*2.4;a.vy=0;if(tr){a.x+=(tr.x+Math.sin(a.phase*.2)*(12*tr.scale)-a.x)*Math.min(1,dt*1.5);a.y=tr.y+4}if(a.t<=0){const nx=tr?findTree(tr.x,tr.y,95,tr):null;if(nx&&Math.random()<.65){a.targetTree=nx;a.state='tree_move';a.t=4.5}else{a.state='tree_descend';a.t=2.8}}return}
+    else if(a.state==='tree_move'){const tr=a.targetTree;if(!tr){a.state='tree_descend';a.t=2.5;return}const dx=tr.x-a.x,dy=(tr.y+4)-a.y,dd=Math.hypot(dx,dy);if(dd<8||a.t<=0){a.x=tr.x;a.y=tr.y+4;a.vx=a.vy=0;a.maxLift=Math.max(16,Math.min(34,tr.y-getCanopyScreenY(tr)-6));a.state='tree_hang';a.t=6+Math.random()*4.5}else{a.vx=dx/dd*12;a.vy=dy/dd*10;a.x+=a.vx*dt;a.y+=a.vy*dt;if(Math.abs(a.vx)>.2)a.fx=a.vx}return}
+    else if(a.state==='tree_descend'){a.vx=a.vy=0;a.treeLift=Math.max(0,(a.treeLift||0)-dt*8);if((a.treeLift||0)<=0||a.t<=0){a.treeLift=0;a.targetTree=null;a.state='roam';a.t=1.2}return}
+  }
+  if(TREE_BIRDS[a.kind]&&a.state==='perched'){a.vx=a.vy=0;if(a.t<=0){a.state='roam';a.t=1.8;a.targetAlt=22}return}
+
+  const inTree=['tree_climb','tree_hang','tree_move','tree_descend'].includes(a.state);
+  const threat=!wet&&a.kind!=='onca'&&!inTree?st.ambientAnimals.find(o=>o.kind==='onca'&&o.deadTimer<=0&&o.state!=='resting'&&Math.hypot(o.x-a.x,o.y-a.y)<155):null;
+  if(threat){
+    if(s.canFly){const ang=Math.atan2(a.y-threat.y,a.x-threat.x);a.vx=Math.cos(ang)*78;a.vy=Math.sin(ang)*62;a.targetAlt=28;a.state='flee';a.t=.75}
+    else if(a.kind==='preguica_comum'){const tr=findTree(a.x,a.y,260);if(tr){a.targetTree=tr;const dx=tr.x-a.x,dy=(tr.y+4)-a.y,dd=Math.max(1,Math.hypot(dx,dy));a.vx=dx/dd*12;a.vy=dy/dd*10;a.state='seek_tree';a.t=.5}}
+    else{
+      if(!a.hideSpot||Math.hypot(a.hideSpot.x-threat.x,a.hideSpot.y-threat.y)<70)a.hideSpot=findHide(a.x,a.y,threat.x,threat.y);
+      if(a.hideSpot){const dx=a.hideSpot.x-a.x,dy=a.hideSpot.y-a.y,dd=Math.hypot(dx,dy);if(dd<12){a.vx=a.vy=0;a.state='hiding';a.t=2.8}else{a.vx=dx/dd*62;a.vy=dy/dd*52;a.state='flee';a.t=.25}}
+      else{const ang=Math.atan2(a.y-threat.y,a.x-threat.x);a.vx=Math.cos(ang)*55;a.vy=Math.sin(ang)*44;a.state='flee';a.t=.3}
     }
-
-    function drawWater(px, py, tx, ty, bm, t) {
-      ctx.fillStyle = bm.waterDeep;
-      ctx.fillRect(px, py, TILE, TILE);
-      ctx.fillStyle = bm.water;
-      ctx.fillRect(px, py + 1, TILE, TILE - 2);
-      const wave = Math.sin(tx * 0.6 + ty * 0.4 + t * 0.004) * 1.8;
-      ctx.fillStyle = bm.waterHi;
-      ctx.fillRect(px, py + 5 + wave, TILE, 1);
-      ctx.fillRect(px, py + 10 - wave, TILE, 1);
+  }else if(a.kind==='onca'){
+    if(a.state==='eat'){a.vx=a.vy=0;if(a.t<=0){a.state='resting';a.t=5;a.huntCooldown=5.5}}
+    else if(a.state==='resting'){a.vx=a.vy=0;if(a.t<=0){a.state='roam';a.t=1.2;a.huntCooldown=0}}
+    else{
+      let prey=null,best=280;
+      if((a.huntCooldown||0)<=0)for(const o of st.ambientAnimals){const oTree=['tree_climb','tree_hang','tree_move','tree_descend'].includes(o.state);if(o===a||!PREY[o.kind]||o.hiddenTimer>0||o.deadTimer>0||o.state==='hiding'||oTree)continue;const d=Math.hypot(o.x-a.x,o.y-a.y);if(d<best){best=d;prey=o}}
+      if(prey){const dx=prey.x-a.x,dy=prey.y-a.y,dd=Math.max(1,Math.hypot(dx,dy));a.state='hunt';a.vx=dx/dd*(dd<65?84:58);a.vy=dy/dd*(dd<65?70:50);a.t=.2;if(dd<15){prey.deadTimer=11;prey.vx=prey.vy=0;prey.state='dead';a.state='eat';a.vx=a.vy=0;a.t=3}}
+      else if(a.t<=0){const ang=Math.random()*6.28,sp=24;a.vx=Math.cos(ang)*sp;a.vy=Math.sin(ang)*sp*.75;a.state='roam';a.t=1.8+Math.random()*2}
     }
+  }else if(a.t<=0){
+    const isSloth=a.kind==='preguica_comum',roll=Math.random();
+    if(isSloth&&roll<.82){const tr=findTree(a.x,a.y,420);if(tr){a.targetTree=tr;const dx=tr.x-a.x,dy=(tr.y+4)-a.y,dd=Math.max(1,Math.hypot(dx,dy));a.vx=dx/dd*11;a.vy=dy/dd*9.5;a.t=Math.min(7,dd/11);a.state='seek_tree'}}
+    else if(TREE_BIRDS[a.kind]&&roll<.58&&st.trees.length){const tr=st.trees[(Math.random()*st.trees.length)|0],dx=tr.x-a.x,dy=(tr.y+2)-a.y,dd=Math.max(1,Math.hypot(dx,dy));a.targetTree=tr;a.perchLift=Math.max(20,Math.min(44,tr.y-getCanopyScreenY(tr)-4));a.vx=dx/dd*44;a.vy=dy/dd*38;a.t=Math.min(3.2,dd/44);a.targetAlt=a.perchLift;a.state='seek_tree'}
+    else if(!wet&&DRINKERS[a.kind]&&roll<.22){const tx=Math.max(90,Math.min(st.worldW-90,a.x+(Math.random()-.5)*160)),ty=waterTop(tx)-3,dx=tx-a.x,dy=ty-a.y,dd=Math.max(1,Math.hypot(dx,dy));a.vx=dx/dd*22;a.vy=dy/dd*18;a.t=2;a.state='seek_water'}
+    else if(Math.random()<(isSloth?.35:.38)){a.vx=a.vy=0;a.t=1.8+Math.random()*2;a.state='idle';if(s.canFly)a.targetAlt=0}
+    else{const sp=s.canFly?38:a.kind==='boto'||a.kind==='jacare_comum'?20:isSloth?6:22,ang=Math.random()*6.28;a.vx=Math.cos(ang)*sp;a.vy=Math.sin(ang)*sp*(wet?.3:.7);a.t=1.5+Math.random()*2;a.state='roam';if(s.canFly)a.targetAlt=Math.random()<.65?24:0}
+  }
 
-    function drawTree(px, py, variant, bm) {
-      // tronco
-      ctx.fillStyle = bm.treeTrunk;
-      ctx.fillRect(px + 6, py + 9, 4, 7);
+  if(TREE_BIRDS[a.kind]&&a.state==='seek_tree'&&a.targetTree&&Math.hypot(a.targetTree.x-a.x,(a.targetTree.y+2)-a.y)<12){a.x=a.targetTree.x;a.y=a.targetTree.y+2;a.vx=a.vy=0;a.alt=a.perchLift||26;a.state='perched';a.t=4.5+Math.random()*3.5}
+  if(s.canFly&&a.state!=='perched')a.alt+=(a.targetAlt-a.alt)*Math.min(1,dt*4.5);
+  const wt=waterTop(a.x),minY=a.kind==='boto'?wt+14:wet?wt-10:bank?wt-46:70,maxY=a.kind==='boto'?st.worldH-20:wet?st.worldH-25:bank?wt-6:st.worldH-245;
+  if(a.y<minY)a.vy=Math.abs(a.vy)+4;else if(a.y>maxY)a.vy=-Math.abs(a.vy)-4;
+  if(a.x<60)a.vx=Math.abs(a.vx)+4;else if(a.x>st.worldW-60)a.vx=-Math.abs(a.vx)-4;
+  a.x+=a.vx*dt;a.y+=a.vy*dt;
+  if(Math.abs(a.vx)>.3)a.fx=a.vx;
+}
 
-      // copa em camadas (estilo referência)
-      const colors = bm.treeLeaf;
-      ctx.fillStyle = colors[0];
-      ctx.beginPath();
-      ctx.arc(px + 8, py + 6, 8, 0, Math.PI * 2);
-      ctx.fill();
+const solid=(x,y)=>state.obs.some(o=>x>o.x-2&&x<o.x+o.w+2&&y>o.y&&y<o.y+o.h+4)||state.trees.some(t=>Math.hypot(x-t.x,(y-t.y)*1.5)<(t.giant?9:5));
 
-      ctx.fillStyle = colors[1];
-      ctx.beginPath();
-      ctx.arc(px + 6, py + 5, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(px + 10, py + 5, 5, 0, Math.PI * 2);
-      ctx.fill();
+/* ==================== PINTURA DO SOLO & CONSTRUÇÃO ==================== */
+function bakeBiomeWorld(){
+  const bm=currentBiome(),W=state.worldW,H=state.worldH,R=rng(bm.seed*977),[c,g]=cv(W,H);
 
-      ctx.fillStyle = colors[2];
-      ctx.beginPath();
-      ctx.arc(px + 5, py + 3, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(px + 10, py + 3, 3.5, 0, Math.PI * 2);
-      ctx.fill();
+  // 1) Base com gradiente vertical
+  const grad=g.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,bm.ground[1]);
+  grad.addColorStop(0.5,bm.ground[2]);
+  grad.addColorStop(1,bm.ground[3]);
+  g.fillStyle=grad;g.fillRect(0,0,W,H);
 
-      if (variant > 1) {
-        ctx.fillStyle = colors[3];
-        ctx.beginPath();
-        ctx.arc(px + 7, py + 2, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
+  // 2) Textura de grama (manchas + tufos)
+  for(let y=0;y<H;y+=4)for(let x=0;x<W;x+=4){
+    const n=vn(x*0.8+bm.seed*31,y*0.8,90);
+    const m=vn(x*0.3,y*0.3,200);
+    if(n<0.42){g.fillStyle=shade(bm.ground[1],-0.08);g.fillRect(x,y,4,4)}
+    else if(n>0.68){g.fillStyle=shade(bm.ground[3],0.05);g.fillRect(x,y,4,4)}
+    if(m>0.78){g.fillStyle=shade(bm.ground[0],0.12);g.fillRect(x+1,y+2,2,2)}
+  }
+
+  // 3) Caminho de terra orgânico
+  const pathPts=[];
+  for(let x=80;x<W-80;x+=14){
+    const py=430+Math.sin(x*.007+bm.seed)*95+vn(x,0,60)*40-20;
+    pathPts.push({x,py});
+  }
+  g.fillStyle=bm.pathBorder;
+  pathPts.forEach(({x,py})=>{const wob=vn(x,10,18)*14;g.fillRect(x-1,py-13+wob,16,28)});
+  g.fillStyle=bm.path;
+  pathPts.forEach(({x,py})=>{const wob=vn(x,10,18)*12;g.fillRect(x+1,py-9+wob,12,19)});
+  for(let i=0;i<160;i++){const pp=pathPts[(R()*pathPts.length)|0];p(g,pp.x+R()*10,pp.py-8+R()*16,2,2,R()<0.5?'#8a6a44':'#a8895e')}
+
+  // 4) Água com margem irregular + espuma
+  const sandBand=bm.waterMode==='wetland_marsh'?22:30;
+  for(let x=0;x<W;x+=3){
+    const wt=waterTop(x),wob=vn(x,50,22)*8;
+    g.fillStyle=bm.sand;g.fillRect(x,wt-sandBand+wob,3,sandBand-wob+6);
+    g.fillStyle=bm.water;g.fillRect(x,wt+wob*0.4,3,H-wt-wob*0.4);
+    g.fillStyle=bm.waterHi;g.fillRect(x,wt+wob*0.4,3,2);
+  }
+
+  // 5) Reflexos na água
+  for(let i=0;i<40;i++){
+    const y=waterTop(R()*W)+20+R()*180,x=R()*W;
+    g.fillStyle=`rgba(255,255,255,${0.15+R()*0.2})`;
+    g.fillRect(x,y,8+R()*18,1);
+  }
+
+  state.bake=c;
+}
+
+function buildBiomeScene(biomeId,entryDir='center'){
+  state.biomeId=biomeId;const bm=currentBiome();
+  flora=new FloraBiomas({pixelScale:SCALE,seed:2026+bm.seed*97});
+  const W=state.worldW,H=state.worldH,R=rng(bm.seed*733);
+  let sx=W/2,sy=460;
+  if(entryDir==='west'){sx=110;sy=430}else if(entryDir==='east'){sx=W-110;sy=430}else if(entryDir==='north'){sx=W/2;sy=110}else if(entryDir==='south'){sx=W/2;sy=waterTop(W/2)-60}
+
+  Object.assign(state.player,{x:sx,y:sy,targetX:null,targetY:null,dx:0,dy:1,moving:false,inWater:false});
+  state.effects=[];state.hidingSpots=[];state.nests=[];state.transitionCool=1.2;state.obs=[];
+  const isDry=bm.id==='caatinga'||bm.id==='cerrado',logCount=bm.id==='pampa'?6:bm.id==='caatinga'?10:14;
+  for(let n=0,t=0;n<logCount&&t<450;t++){
+    const vert=R()<.35,w=vert?18:78+(R()*30|0),h=vert?78+(R()*30|0):16,x=80+(R()*(W-160-w)|0),y=90+(R()*(H-430-h)|0);
+    if(Math.hypot(x+w/2-sx,y+h/2-sy)<100)continue;
+    state.obs.push({x,y,w,h,spr:logSprite(w,h,vert,n%4,isDry)});
+    state.hidingSpots.push({x:x+w/2,y:y+h+4});n++;
+  }
+
+  // Cercas decorativas
+  if(bm.id!=='caatinga'&&bm.id!=='pantanal'){
+    for(let i=0;i<6;i++)state.obs.push({x:200+i*26,y:520,w:24,h:16,spr:fenceSprite()});
+  }
+
+  const arr=[],treeTarget=bm.id==='pampa'?18:bm.id==='caatinga'?28:46;
+  for(let k=0;k<450&&arr.length<treeTarget;k++){
+    const x=70+R()*(W-140),y=75+R()*(H-320),giant=k%6===0;
+    if(Math.hypot(x-sx,y-sy)<100||Math.abs(y-(430+Math.sin(x*.007+bm.seed)*95))<24)continue;
+    arr.push({x,y,giant,canopyType:giant?bm.canopyTypes[0]:bm.canopyTypes[k%bm.canopyTypes.length],dry:isDry,scale:giant?1.15:(.85+R()*.35),seed:1000+k*37+bm.seed*131});
+  }
+  arr.sort((a,b)=>a.y-b.y);state.trees=arr;
+  arr.forEach((t,i)=>{state.hidingSpots.push({x:t.x,y:t.y+8});if(t.canopyType!=='arvoreSeca'&&t.canopyType!=='mandacaruGrande'&&i%2===0)state.nests.push({x:t.x+(i%4===0?-8:8),y:getCanopyScreenY(t)+8,hasEggs:i%4===0})});
+
+  state.pebbles=spawn(bm.id==='caatinga'?60:36,i=>{const x=80+R()*(W-160);return{x,y:95+R()*(H-405),idx:i%4,dry:isDry}});
+
+  // Flores em clusters (mais natural)
+  state.flowers=[];
+  const baseFlowers=spawn(60,k=>{
+    const x=80+R()*(W-160),y=80+R()*(H-310);
+    return {x,y,kind:bm.groundFlora[k%bm.groundFlora.length],scale:.75+R()*.45,seed:5000+k*53};
+  });
+  state.flowers.push(...baseFlowers);
+  for(let i=0;i<baseFlowers.length;i++){
+    const c0=baseFlowers[i];
+    for(let j=0;j<5;j++){
+      const a=R()*6.28,d=6+R()*20;
+      state.flowers.push({x:c0.x+Math.cos(a)*d,y:c0.y+Math.sin(a)*d,kind:c0.kind,scale:.6+R()*.4,seed:c0.seed+j*7});
     }
+  }
 
-    function drawCliff(px, py, bm) {
-      ctx.fillStyle = '#5a4a38';
-      ctx.fillRect(px, py, TILE, 9);
-      ctx.fillStyle = '#3a3028';
-      ctx.fillRect(px, py + 9, TILE, 7);
-      ctx.fillStyle = '#2a2018';
-      ctx.fillRect(px, py + 8, TILE, 1);
-      ctx.fillStyle = '#7a6a55';
-      ctx.fillRect(px + 2, py + 2, 5, 2);
-      ctx.fillRect(px + 9, py + 5, 4, 2);
-    }
+  state.riverFlora=spawn(bm.id==='caatinga'?6:34,i=>{const x=90+R()*(W-180);return{x,y:waterTop(x)+14+R()*110,kind:bm.id==='pantanal'?'aguape':'vitóriaRegia',phase:R()*6.28,seed:9000+i*29}});
+  state.ambientAnimals=spawn(36,i=>{
+    const kind=bm.fauna[i%bm.fauna.length],s=AN[kind]||AN.cutia,wet=s.t==='fish'||s.water;
+    const x=120+R()*(W-240),y=wet?(H-160+R()*115):BANK[kind]?(waterTop(x)-8-R()*34):(110+R()*(H-355));
+    const tr=(TREE_BIRDS[kind]||kind==='preguica_comum')&&state.trees.length?state.trees[i%state.trees.length]:null,onTree=tr&&i%2===0;
+    return{kind,x:onTree?tr.x:x,y:onTree?tr.y+3:y,vx:onTree?0:(R()-.5)*(kind==='preguica_comum'?4:24),vy:onTree?0:(R()-.5)*(kind==='preguica_comum'?2:12),alt:onTree?24:(s.canFly?16:0),targetAlt:22,perchLift:26,treeLift:onTree&&kind==='preguica_comum'?22:0,maxLift:22,targetTree:onTree?tr:null,phase:R()*6.28,fx:1,state:onTree?(kind==='preguica_comum'?'tree_hang':'perched'):'roam',t:onTree?(4+R()*4):(.2+R()),hiddenTimer:0,deadTimer:0,hideSpot:null,huntCooldown:0};
+  });
+  bm.aquatic.forEach((kind,idx)=>{const x=340+idx*340;state.ambientAnimals.push({kind,x,y:waterTop(x)+45+(idx%3)*25,vx:idx%2?18:-18,vy:1,alt:0,targetAlt:0,phase:idx*1.3,fx:idx%2?1:-1,state:'roam',t:.5,hiddenTimer:0,deadTimer:0})});
 
-    function drawBridge(px, py, bm) {
-      ctx.fillStyle = bm.waterDeep;
-      ctx.fillRect(px, py, TILE, TILE);
-      ctx.fillStyle = '#8a5a30';
-      ctx.fillRect(px, py + 3, TILE, 10);
-      ctx.fillStyle = '#6a4020';
-      for (let i = 0; i < 4; i++) ctx.fillRect(px + i * 4 + 2, py + 3, 1, 10);
-      ctx.fillRect(px, py + 2, TILE, 1);
-      ctx.fillRect(px, py + 13, TILE, 1);
-      ctx.fillStyle = '#a07040';
-      ctx.fillRect(px + 1, py + 1, 2, 14);
-      ctx.fillRect(px + 13, py + 1, 2, 14);
-    }
+  // Bando de pássaros voando
+  for(let i=0;i<3;i++){
+    state.ambientAnimals.push({kind:'tucano',x:300+i*20,y:200,vx:20,vy:0,alt:35+i*3,targetAlt:35,phase:i*0.5,fx:1,state:'roam',t:2,hiddenTimer:0,deadTimer:0});
+  }
 
-    function drawFlower(px, py, tx, ty, bm) {
-      drawGrass(px, py, tx, ty, bm);
-      const colors = ['#e07090', '#e0c040', '#f0f0e0'];
-      ctx.fillStyle = colors[(tx * 7 + ty) % 3];
-      ctx.fillRect(px + 6, py + 5, 2, 2);
-      ctx.fillRect(px + 5, py + 6, 2, 2);
-      ctx.fillRect(px + 7, py + 6, 2, 2);
-      ctx.fillRect(px + 6, py + 7, 2, 2);
-      ctx.fillStyle = '#4a3018';
-      ctx.fillRect(px + 6, py + 6, 2, 2);
-    }
+  state.motes=spawn(45,()=>({x:R()*W,y:R()*(H-180),vx:(R()-.5)*11,vy:4+R()*8,phase:R()*6.28,leaf:bm.id!=='caatinga'&&R()<.55}));
+  $('hudBiomeTitle').textContent=`BIOMA: ${bm.name.toUpperCase()}`;
+  bakeBiomeWorld();logToast(`${bm.name}: ${bm.desc}`);
+}
 
-    function drawTile(tx, ty, type, bm, t) {
-      const px = Math.floor(tx * TILE - cam.x);
-      const py = Math.floor(ty * TILE - cam.y);
-      if (px < -TILE || py < -TILE || px > W || py > H) return;
+/* ==================== CONTROLES + UI ==================== */
+const stickBase=$('stickBase'),stickKnob=$('stickKnob'),stickZone=$('stickZone');
+let originX=0,originY=0;const maxR=34;
 
-      switch (type) {
-        case 0: drawGrass(px, py, tx, ty, bm); break;
-        case 1: drawPath(px, py, tx, ty, bm); break;
-        case 2: drawWater(px, py, tx, ty, bm, t); break;
-        case 3: drawGrass(px, py, tx, ty, bm); break; // árvore desenhada depois
-        case 4: drawCliff(px, py, bm); break;
-        case 5: drawBridge(px, py, bm); break;
-        case 6: drawFlower(px, py, tx, ty, bm); break;
-      }
-    }
+function beginStick(clientX,clientY,id){
+  state.stick.active=true;state.stick.id=id;state.stick.dx=0;state.stick.dy=0;
+  state.player.targetX=state.player.targetY=null;
+  originX=clientX;originY=clientY;
+  stickBase.style.left=clientX+'px';stickBase.style.top=clientY+'px';
+  stickBase.style.display='block';
+  stickKnob.style.transform='translate(0px,0px)';
+}
+function moveStick(clientX,clientY){
+  if(!state.stick.active)return;
+  let dx=clientX-originX,dy=clientY-originY;
+  const dist=Math.hypot(dx,dy);
+  if(dist>maxR){dx=(dx/dist)*maxR;dy=(dy/dist)*maxR}
+  stickKnob.style.transform=`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`;
+  state.stick.dx=dist>6?dx/maxR:0;
+  state.stick.dy=dist>6?dy/maxR:0;
+}
+function endStick(){
+  state.stick.active=false;state.stick.id=null;state.stick.dx=0;state.stick.dy=0;
+  stickBase.style.display='none';stickKnob.style.transform='translate(0px,0px)';
+}
 
-    function drawPlayer() {
-      const px = Math.floor(player.x - cam.x);
-      const py = Math.floor(player.y - cam.y);
+stickZone.addEventListener('pointerdown',e=>{e.stopPropagation();stickZone.setPointerCapture(e.pointerId);beginStick(e.clientX,e.clientY,e.pointerId)});
+stickZone.addEventListener('pointermove',e=>{if(state.stick.active&&state.stick.id===e.pointerId)moveStick(e.clientX,e.clientY)});
+stickZone.addEventListener('pointerup',e=>{if(state.stick.id===e.pointerId)endStick()});
+stickZone.addEventListener('pointercancel',e=>{if(state.stick.id===e.pointerId)endStick()});
 
-      // sombra
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.beginPath();
-      ctx.ellipse(px + 6, py + 14, 6, 2.5, 0, 0, Math.PI * 2);
-      ctx.fill();
+canvas.addEventListener('pointerdown',e=>{
+  if(state.stick.active)return;
+  if(e.pointerType==='touch'&&e.clientX<175&&e.clientY>innerHeight-175){
+    beginStick(e.clientX,e.clientY,e.pointerId);
+    return;
+  }
+  const cam=getCamera();
+  state.player.targetX=Math.max(20,Math.min(state.worldW-20,e.clientX/SCALE+cam.x));
+  state.player.targetY=Math.max(20,Math.min(state.worldH-40,e.clientY/SCALE+cam.y));
+});
+addEventListener('pointermove',e=>{if(state.stick.active&&state.stick.id===e.pointerId)moveStick(e.clientX,e.clientY)});
+addEventListener('pointerup',e=>{if(state.stick.active&&state.stick.id===e.pointerId)endStick()});
+addEventListener('pointercancel',e=>{if(state.stick.active&&state.stick.id===e.pointerId)endStick()});
 
-      // pernas
-      ctx.fillStyle = '#2a3a50';
-      if (player.moving) {
-        const o = Math.sin(player.anim * 0.02) * 1.8;
-        ctx.fillRect(px + 2, py + 10, 3, 5 + o);
-        ctx.fillRect(px + 7, py + 10, 3, 5 - o);
-      } else {
-        ctx.fillRect(px + 2, py + 11, 3, 4);
-        ctx.fillRect(px + 7, py + 11, 3, 4);
-      }
+function drawBrazilMapModal(){
+  const mc=$('brazilMapCanvas'),mg=mc.getContext('2d');mg.fillStyle='#f3ebd3';mg.fillRect(0,0,260,260);
+  const shapes=[{id:'amazonia',col:'#479642',pts:[[32,78],[65,42],[112,35],[142,58],[135,98],[98,118],[52,115],[24,96]]},{id:'caatinga',col:'#e6ad5c',pts:[[175,64],[228,74],[234,108],[198,128],[172,112]]},{id:'cerrado',col:'#eda126',pts:[[112,96],[175,64],[174,126],[164,166],[122,172],[104,132]]},{id:'pantanal',col:'#3b99bd',pts:[[74,124],[106,126],[112,172],[82,178],[72,150]]},{id:'mata_atlantica',col:'#2e7d3b',pts:[[174,114],[226,112],[204,164],[164,198],[134,196],[154,164]]},{id:'pampa',col:'#7d5ba6',pts:[[118,198],[156,198],[136,238],[104,224]]}];
+  shapes.forEach(sh=>{mg.beginPath();sh.pts.forEach(([x,y],i)=>i?mg.lineTo(x,y):mg.moveTo(x,y));mg.closePath();mg.fillStyle=sh.col;mg.fill();mg.lineWidth=sh.id===state.biomeId?3:1.5;mg.strokeStyle=sh.id===state.biomeId?'#fff2a6':'#3d2b18';mg.stroke()});
+  mg.font='bold 9px monospace';
+  Object.values(BIOMES).forEach(b=>{mg.fillStyle='#141008';mg.fillText(b.name.toUpperCase(),b.mapPos.x-22,b.mapPos.y+12);if(b.id===state.biomeId){mg.fillStyle='#ff4d4d';mg.beginPath();mg.arc(b.mapPos.x,b.mapPos.y-4,5,0,Math.PI*2);mg.fill()}});
+  $('mapModalSub').textContent=`Você está em: ${currentBiome().name}`;
+}
+$('btnBrazilMap').onclick=()=>{drawBrazilMapModal();$('mapModal').classList.add('open')};
+$('btnCloseMap').onclick=()=>$('mapModal').classList.remove('open');
 
-      // corpo
-      ctx.fillStyle = '#3a6a9a';
-      ctx.fillRect(px + 1, py + 5, 10, 7);
+function inspectNearby(){
+  const pl=state.player,bm=currentBiome();
+  const near=state.ambientAnimals.find(a=>a.hiddenTimer<=0&&Math.hypot(a.x-pl.x,a.y-pl.y)<95);
+  logToast(near?`${AN[near.kind]?.label||near.kind} em ${bm.name} (${near.state}).`:`${bm.name}: ${bm.desc}`);
+}
+$('btnInspect').onclick=inspectNearby;
 
-      // cabeça
-      ctx.fillStyle = '#e8c090';
-      ctx.fillRect(px + 2, py + 1, 8, 6);
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();state.keys[k]=true;state.player.targetX=state.player.targetY=null;if(k==='e'||k===' ')inspectNearby();if(k==='m')$('btnBrazilMap').click()});
+addEventListener('keyup',e=>{state.keys[e.key.toLowerCase()]=false});
+$('btnCharMale').onclick=()=>{state.charType='male';$('btnCharMale').classList.add('active');$('btnCharFemale').classList.remove('active')};
+$('btnCharFemale').onclick=()=>{state.charType='female';$('btnCharFemale').classList.add('active');$('btnCharMale').classList.remove('active')};
+$('btnCamZoom').onclick=()=>{const L=[1,1.5,2,3];zoomMode='manual';zoomLevel=L[(L.indexOf(zoomLevel)+1)%L.length];resizeCanvas()};
+const getCamera=()=>({x:Math.max(0,Math.min(Math.max(0,state.worldW-canvas.width),state.player.x-canvas.width/2)),y:Math.max(0,Math.min(Math.max(0,state.worldH-canvas.height),state.player.y-canvas.height/2))});
 
-      // cabelo
-      ctx.fillStyle = '#2a2018';
-      ctx.fillRect(px + 1, py + 0, 10, 3);
+function update(dt){
+  state.time+=dt;if(state.transitionCool>0)state.transitionCool=Math.max(0,state.transitionCool-dt);
+  const pl=state.player,K=state.keys,bm=currentBiome();
+  let vx=state.stick.active?state.stick.dx:((K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0));
+  let vy=state.stick.active?state.stick.dy:((K.s||K.arrowdown?1:0)-(K.w||K.arrowup?1:0));
+  if(!vx&&!vy&&pl.targetX!==null){const dx=pl.targetX-pl.x,dy=pl.targetY-pl.y,d=Math.hypot(dx,dy);if(d>6){vx=dx/d;vy=dy/d}else pl.targetX=pl.targetY=null}
+  pl.inWater=isWater(pl.x,pl.y);
+  const spd=pl.inWater?106:174;
+  if(Math.hypot(vx,vy)>.05){
+    const l=Math.hypot(vx,vy),nx=vx/l,ny=vy/l,mag=Math.min(1,l);
+    const mx=Math.max(36,Math.min(state.worldW-36,pl.x+nx*spd*mag*dt));
+    const my=Math.max(40,Math.min(state.worldH-65,pl.y+ny*spd*mag*dt));
+    const okX=!solid(mx,pl.y),okY=!solid(pl.x,my);
+    if(okX)pl.x=mx;if(okY)pl.y=my;
+    pl.walkFrame+=dt*8.5;pl.dx=nx;pl.dy=ny;pl.moving=okX||okY;
+  }else pl.moving=false;
 
-      // olhos
-      ctx.fillStyle = '#1a1a1a';
-      if (player.dir === 'down') {
-        ctx.fillRect(px + 3, py + 3, 2, 2);
-        ctx.fillRect(px + 7, py + 3, 2, 2);
-      } else if (player.dir === 'left') {
-        ctx.fillRect(px + 2, py + 3, 2, 2);
-      } else if (player.dir === 'right') {
-        ctx.fillRect(px + 8, py + 3, 2, 2);
-      }
-    }
+  if(state.transitionCool<=0){
+    if(pl.x<=44&&bm.exits.west)buildBiomeScene(bm.exits.west.to,bm.exits.west.entry);
+    else if(pl.x>=state.worldW-44&&bm.exits.east)buildBiomeScene(bm.exits.east.to,bm.exits.east.entry);
+    else if(pl.y<=48&&bm.exits.north)buildBiomeScene(bm.exits.north.to,bm.exits.north.entry);
+    else if(pl.y>=state.worldH-70&&bm.exits.south)buildBiomeScene(bm.exits.south.to,bm.exits.south.entry);
+  }
+  state.ambientAnimals.forEach(a=>updateAmbient(a,dt));
+  state.motes.forEach(m=>{m.phase+=dt*2.4;m.x+=m.vx*dt;m.y+=m.vy*dt;if(m.y>state.worldH-185)m.y=25});
+  $('hudCoords').textContent=`${bm.name} • X:${pl.x|0} Y:${pl.y|0}`;
+}
 
-    // ===================== JOYSTICK =====================
-    const stickZone = $('stick-zone');
-    const stickBase = $('stick-base');
-    const stickKnob = $('stick-knob');
-    let originX = 0, originY = 0;
-    const maxR = 34;
+const inView=(x,y,cx,cy,m)=>x>cx-m&&x<cx+canvas.width+m&&y>cy-m-40&&y<cy+canvas.height+m+60;
 
-    function beginStick(cx, cy, id) {
-      stick.active = true;
-      stick.id = id;
-      stick.dx = 0; stick.dy = 0;
-      originX = cx; originY = cy;
-      stickBase.style.left = cx + 'px';
-      stickBase.style.top = cy + 'px';
-      stickBase.style.display = 'block';
-      stickKnob.style.transform = 'translate(0,0)';
-    }
-    function moveStick(cx, cy) {
-      if (!stick.active) return;
-      let dx = cx - originX, dy = cy - originY;
-      const dist = Math.hypot(dx, dy);
-      if (dist > maxR) { dx = dx / dist * maxR; dy = dy / dist * maxR; }
-      stickKnob.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`;
-      stick.dx = dist > 6 ? dx / maxR : 0;
-      stick.dy = dist > 6 ? dy / maxR : 0;
-    }
-    function endStick() {
-      stick.active = false;
-      stick.id = null;
-      stick.dx = 0; stick.dy = 0;
-      stickBase.style.display = 'none';
-      stickKnob.style.transform = 'translate(0,0)';
-    }
+function render(){
+  if(!state.bake)return;
+  const cam=getCamera(),cx=Math.round(cam.x),cy=Math.round(cam.y),T=state.time,pl=state.player,bm=currentBiome();
+  ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle='#09140c';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.save();ctx.translate(-cx,-cy);ctx.drawImage(state.bake,0,0);
 
-    stickZone.addEventListener('pointerdown', e => {
-      e.stopPropagation();
-      stickZone.setPointerCapture(e.pointerId);
-      beginStick(e.clientX, e.clientY, e.pointerId);
-    });
-    stickZone.addEventListener('pointermove', e => {
-      if (stick.active && stick.id === e.pointerId) moveStick(e.clientX, e.clientY);
-    });
-    stickZone.addEventListener('pointerup', e => { if (stick.id === e.pointerId) endStick(); });
-    stickZone.addEventListener('pointercancel', e => { if (stick.id === e.pointerId) endStick(); });
+  state.riverFlora.forEach(rf=>{if(inView(rf.x,rf.y,cx,cy,44))flora.draw(ctx,rf.kind,rf.x+Math.sin(T*2.2+rf.phase)*1.5,rf.y,{scale:.75,seed:rf.seed})});
+  state.pebbles.forEach(r=>{if(inView(r.x,r.y,cx,cy,16)){const ps=pebbleSprite(r.idx,r.dry);ctx.drawImage(ps,(r.x-ps.width/2)|0,(r.y-ps.height/2)|0)}});
+  state.flowers.forEach(fl=>{if(inView(fl.x,fl.y,cx,cy,36))flora.draw(ctx,fl.kind,fl.x,fl.y-8,{scale:fl.scale,seed:fl.seed})});
 
-    // também permite iniciar o stick tocando na área inferior esquerda da tela
-    canvas.addEventListener('pointerdown', e => {
-      if (e.clientX < 160 && e.clientY > innerHeight - 170) {
-        beginStick(e.clientX, e.clientY, e.pointerId);
-      }
-    });
-    addEventListener('pointermove', e => {
-      if (stick.active && stick.id === e.pointerId) moveStick(e.clientX, e.clientY);
-    });
-    addEventListener('pointerup', e => { if (stick.id === e.pointerId) endStick(); });
-    addEventListener('pointercancel', e => { if (stick.id === e.pointerId) endStick(); });
+  const dr=[];
+  state.ambientAnimals.forEach(a=>inView(a.x,a.y,cx,cy,52)&&dr.push({y:a.y,d:()=>drawAmbient(a)}));
 
-    // teclado
-    addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
-    addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+  // Árvores com sombra alongada no chão
+  state.trees.forEach(t=>{
+    if(!inView(t.x,t.y,cx,cy,76))return;
+    dr.push({y:t.y,d:()=>{
+      const shW=(t.giant?50:34)*t.scale;
+      ctx.save();ctx.translate(t.x,t.y);ctx.rotate(-0.35);
+      ctx.fillStyle='rgba(6,16,9,0.28)';
+      ctx.beginPath();ctx.ellipse(4,3,shW*0.55,shW*0.28,0,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+      const tr=standTrunk(t);
+      ctx.drawImage(tr,(t.x-tr.width/2)|0,(t.y-tr.height+3)|0);
+    }});
+  });
 
-    // ===================== LÓGICA =====================
-    function changeBiome(newId, entry) {
-      biomeId = newId;
-      const bm = currentBiome();
-      $('biome-title').textContent = 'BIOMA: ' + bm.name.toUpperCase();
-      $('biome-sub').textContent = bm.sub;
-      $('toast').textContent = bm.name + ' — ' + bm.sub;
-      generateMap();
+  state.obs.forEach(o=>inView(o.x+o.w/2,o.y+o.h/2,cx,cy,140)&&dr.push({y:o.y+o.h,d:()=>ctx.drawImage(o.spr,o.x-1,o.y-1)}));
+  dr.push({y:pl.y,d:()=>{
+    const dir=Math.abs(pl.dy)>=Math.abs(pl.dx)?(pl.dy<0?'up':'down'):(pl.dx<0?'left':'right');
+    if(!pl.inWater)shadow(pl.x|0,(pl.y|0)+1,16);
+    ctx.drawImage(heroSprite(dir,pl.moving?Math.floor(pl.walkFrame)%4:0,state.charType==='female',pl.inWater),(pl.x-12)|0,(pl.y-29)|0);
+  }});
+  dr.sort((a,c)=>a.y-c.y).forEach(o=>o.d());
 
-      // posiciona o jogador conforme a entrada
-      if (entry === 'west') { player.x = 3 * TILE; player.y = (WORLD_H / 2) * TILE; }
-      else if (entry === 'east') { player.x = (WORLD_W - 4) * TILE; player.y = (WORLD_H / 2) * TILE; }
-      else if (entry === 'north') { player.x = (WORLD_W / 2) * TILE; player.y = 3 * TILE; }
-      else if (entry === 'south') { player.x = (WORLD_W / 2) * TILE; player.y = (WORLD_H - 4) * TILE; }
-    }
+  state.trees.forEach(t=>{if(inView(t.x,t.y,cx,cy,92))flora.draw(ctx,t.canopyType,t.x,getCanopyScreenY(t),{scale:t.scale,seed:t.seed})});
+  state.nests.forEach(ns=>{if(inView(ns.x,ns.y,cx,cy,40))ctx.drawImage(nestSprite(ns.hasEggs),(ns.x-8)|0,(ns.y-5)|0)});
+  state.motes.forEach(m=>{if(inView(m.x,m.y,cx,cy,18)){ctx.fillStyle=bm.ground[3];ctx.fillRect(m.x|0,m.y|0,2,2)}});
+  ctx.restore();
+}
 
-    function update(dt) {
-      let dx = 0, dy = 0;
-      player.moving = false;
-
-      if (keys['w'] || keys['arrowup']) dy -= 1;
-      if (keys['s'] || keys['arrowdown']) dy += 1;
-      if (keys['a'] || keys['arrowleft']) dx -= 1;
-      if (keys['d'] || keys['arrowright']) dx += 1;
-
-      if (stick.active && (Math.abs(stick.dx) > 0.1 || Math.abs(stick.dy) > 0.1)) {
-        dx = stick.dx;
-        dy = stick.dy;
-      }
-
-      if (dx !== 0 || dy !== 0) {
-        player.moving = true;
-        if (Math.abs(dx) > Math.abs(dy)) player.dir = dx > 0 ? 'right' : 'left';
-        else player.dir = dy > 0 ? 'down' : 'up';
-
-        const len = Math.hypot(dx, dy) || 1;
-        const speed = 1.8;
-        dx = (dx / len) * speed;
-        dy = (dy / len) * speed;
-
-        const tryX = player.x + dx;
-        const tryY = player.y + dy;
-        const tx = Math.floor((tryX + 6) / TILE);
-        const ty = Math.floor((tryY + 12) / TILE);
-
-        if (tx >= 0 && tx < WORLD_W && ty >= 0 && ty < WORLD_H && !collision[ty][tx]) {
-          player.x = tryX;
-          player.y = tryY;
-        } else {
-          // tenta eixo separado
-          const tx2 = Math.floor((player.x + dx + 6) / TILE);
-          const ty2 = Math.floor((player.y + 12) / TILE);
-          if (tx2 >= 0 && tx2 < WORLD_W && ty2 >= 0 && ty2 < WORLD_H && !collision[ty2][tx2]) player.x += dx;
-
-          const tx3 = Math.floor((player.x + 6) / TILE);
-          const ty3 = Math.floor((player.y + dy + 12) / TILE);
-          if (tx3 >= 0 && tx3 < WORLD_W && ty3 >= 0 && ty3 < WORLD_H && !collision[ty3][tx3]) player.y += dy;
-        }
-        player.anim += dt;
-      }
-
-      // câmera
-      cam.x = player.x - W / 2;
-      cam.y = player.y - H / 2;
-      cam.x = Math.max(0, Math.min(cam.x, WORLD_W * TILE - W));
-      cam.y = Math.max(0, Math.min(cam.y, WORLD_H * TILE - H));
-
-      // transição de bioma
-      const bm = currentBiome();
-      const margin = 20;
-      if (player.x < margin && bm.exits.west) changeBiome(bm.exits.west, 'east');
-      else if (player.x > WORLD_W * TILE - margin && bm.exits.east) changeBiome(bm.exits.east, 'west');
-      else if (player.y < margin && bm.exits.north) changeBiome(bm.exits.north, 'south');
-      else if (player.y > WORLD_H * TILE - margin && bm.exits.south) changeBiome(bm.exits.south, 'north');
-
-      // HUD
-      $('coords').textContent = `X:${player.x|0} Y:${player.y|0}`;
-    }
-
-    function render(t) {
-      const bm = currentBiome();
-      ctx.fillStyle = '#0a140c';
-      ctx.fillRect(0, 0, W, H);
-
-      const startTX = Math.floor(cam.x / TILE) - 1;
-      const startTY = Math.floor(cam.y / TILE) - 1;
-      const endTX = startTX + Math.ceil(W / TILE) + 2;
-      const endTY = startTY + Math.ceil(H / TILE) + 2;
-
-      // chão
-      for (let ty = startTY; ty < endTY; ty++) {
-        for (let tx = startTX; tx < endTX; tx++) {
-          if (tx >= 0 && tx < WORLD_W && ty >= 0 && ty < WORLD_H) {
-            drawTile(tx, ty, map[ty][tx], bm, t);
-          }
-        }
-      }
-
-      // árvores (depois do chão para ficarem por cima)
-      for (const tr of trees) {
-        const px = Math.floor(tr.x * TILE - cam.x);
-        const py = Math.floor(tr.y * TILE - cam.y);
-        if (px > -40 && px < W + 20 && py > -40 && py < H + 20) {
-          drawTree(px, py, tr.variant, bm);
-        }
-      }
-
-      drawPlayer();
-    }
-
-    // ===================== LOOP =====================
-    let last = performance.now();
-    function loop(now) {
-      const dt = Math.min(now - last, 40);
-      last = now;
-      update(dt);
-      render(now);
-      requestAnimationFrame(loop);
-    }
-
-    // iniciar
-    generateMap();
-    requestAnimationFrame(loop);
-  })();
-  </script>
+function loop(now){
+  try{const dt=Math.min(.05,(now-lastTime)/1000);lastTime=now;update(dt);render()}catch(e){console.error(e)}
+  requestAnimationFrame(loop);
+}
+buildBiomeScene('amazonia','center');
+requestAnimationFrame(loop);
+})();
+</script>
 </body>
 </html>
