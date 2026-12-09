@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mapa Interativo Mobile</title>
+  <title>O Peso das Promessas — Mapa Interativo</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body {
@@ -18,94 +18,42 @@
       padding: 8px;
       gap: 6px;
     }
-    .game-wrap {
-      position: relative;
-      width: 100%;
-      max-width: 1100px;
-      aspect-ratio: 16 / 9;
-    }
+    .game-wrap { position: relative; width: 100%; max-width: 1100px; aspect-ratio: 16 / 9; }
     canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      border: 2px solid #6b5338;
-      border-radius: 8px;
-      background: #3b2f23;
-      touch-action: none;
+      width: 100%; height: 100%; display: block;
+      border: 2px solid #6b5338; border-radius: 8px; background: #3b2f23;
+      touch-action: none; image-rendering: pixelated;
     }
-    .hud-top {
-      font-size: 12px;
-      opacity: 0.9;
-      text-align: center;
-    }
-    #status-msg {
-      color: #ffcf70;
-      font-size: 11px;
-      text-align: center;
-      min-height: 15px;
-    }
+    .hud-top { font-size: 12px; opacity: 0.9; text-align: center; }
+    #status-msg { color: #ffcf70; font-size: 11px; text-align: center; min-height: 15px; }
     .mobile-controls {
-      position: absolute;
-      bottom: 10px;
-      left: 10px;
-      right: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      pointer-events: none;
-      z-index: 5;
+      position: absolute; bottom: 10px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; align-items: flex-end;
+      pointer-events: none; z-index: 5;
     }
-    .btn-group {
-      display: flex;
-      gap: 8px;
-      pointer-events: auto;
-    }
+    .btn-group { display: flex; gap: 8px; pointer-events: auto; }
     .ctrl-btn {
-      background: rgba(35, 28, 21, 0.88);
-      color: #f3ead8;
-      border: 1.5px solid #9c7a50;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      touch-action: manipulation;
+      background: rgba(35, 28, 21, 0.88); color: #f3ead8;
+      border: 1.5px solid #9c7a50; border-radius: 10px;
+      padding: 10px 14px; font-size: 13px; font-weight: 600; touch-action: manipulation;
     }
-    .ctrl-btn:active, .ctrl-btn.active {
-      background: rgba(140, 109, 70, 0.95);
-    }
-    .ctrl-btn.interact {
-      border-color: #e0b458;
-      color: #ffe29e;
-    }
+    .ctrl-btn:active, .ctrl-btn.active { background: rgba(140, 109, 70, 0.95); }
+    .ctrl-btn.interact { border-color: #e0b458; color: #ffe29e; }
     #dialog {
-      position: absolute;
-      bottom: 62px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: none;
-      width: min(92%, 640px);
-      background: rgba(28, 22, 16, 0.96);
-      border: 1.5px solid #9c7a50;
-      border-radius: 8px;
-      padding: 12px 14px;
-      line-height: 1.4;
-      font-size: 14px;
-      z-index: 10;
+      position: absolute; bottom: 62px; left: 50%; transform: translateX(-50%);
+      display: none; width: min(92%, 640px);
+      background: rgba(28, 22, 16, 0.96); border: 1.5px solid #9c7a50; border-radius: 8px;
+      padding: 12px 14px; line-height: 1.4; font-size: 14px; z-index: 10;
     }
     #dialog button {
-      margin-top: 8px;
-      background: #8c6d46;
-      color: #fff;
-      border: none;
-      padding: 7px 14px;
-      border-radius: 6px;
-      font-weight: 600;
+      margin-top: 8px; background: #8c6d46; color: #fff; border: none;
+      padding: 7px 14px; border-radius: 6px; font-weight: 600;
     }
   </style>
 </head>
 <body>
-  <div class="hud-top">Toque no mapa para andar • Use os botões ou teclado (WASD / Shift / E / Espaço)</div>
-  <div id="status-msg">Iniciando...</div>
+  <div class="hud-top">Toque no mapa para andar • Botões ou teclado (WASD / Shift / E / Espaço) • G = modo debug</div>
+  <div id="status-msg"></div>
 
   <div class="game-wrap">
     <canvas id="game" width="1280" height="720"></canvas>
@@ -128,8 +76,60 @@
   </div>
 
   <script>
+// inimigos.js — criaturas do folclore como inimigos (usa criaturas.png)
+// Uso: <script src="inimigos.js"></script> e depois Inimigos.spawn / update / draw / golpe
+const Inimigos=(()=>{
+const ATLAS={"serpente":{"anim":{"idle":{"f":[[20,12,131,151],[161,17,116,147],[287,14,108,145],[401,18,107,141],[518,17,108,141],[640,20,146,135]],"fps":8,"loop":true},"atk":{"f":[[13,179,107,117],[120,188,139,108],[259,177,187,113],[446,175,144,113],[590,176,194,114]],"fps":10,"loop":false},"move":{"f":[[13,296,181,138],[194,307,179,122],[373,303,169,125],[549,305,239,122]],"fps":9,"loop":true},"morte":{"f":[[12,432,152,84],[167,442,121,74],[295,452,216,64],[517,470,146,46],[667,472,119,43]],"fps":8,"loop":false}},"olha":-1,"refH":143},"jacare":{"anim":{"idle":{"f":[[12,524,153,188],[165,524,135,185],[300,547,138,163],[438,543,127,166],[565,549,167,158]],"fps":6,"loop":true},"atk":{"f":[[11,712,151,157],[162,713,138,157],[300,714,138,156],[438,716,137,154],[575,716,226,154]],"fps":9,"loop":false},"move":{"f":[[12,524,153,188],[165,524,135,185],[300,547,138,163],[438,543,127,166],[565,549,167,158]],"fps":7,"loop":true},"esp":{"f":[[10,875,155,134],[165,870,150,138],[315,870,125,138],[440,870,167,138]],"fps":8,"loop":false},"morte":{"f":[[607,870,191,136]],"fps":4,"loop":false}},"olha":1,"refH":166},"cavaleiro":{"anim":{"idle":{"f":[[826,9,149,159],[985,9,140,162]],"fps":6,"loop":true},"move":{"f":[[812,175,144,152],[958,175,146,152],[1115,175,150,152],[1268,184,110,143],[1378,175,137,150]],"fps":12,"loop":true},"atk":{"f":[[803,335,151,146],[960,335,141,146],[1104,336,144,142],[1248,342,171,135],[1419,333,111,149]],"fps":11,"loop":false},"morte":{"f":[[810,497,123,95],[947,496,125,98],[1100,513,140,72],[1247,519,134,73],[1389,531,137,65]],"fps":7,"loop":false}},"olha":1,"refH":160},"saci":{"anim":{"idle":{"f":[[815,626,104,124],[932,634,90,118],[1022,625,118,126]],"fps":6,"loop":true},"move":{"f":[[815,626,104,124],[932,634,90,118],[1022,625,118,126],[1163,625,96,122],[1274,629,117,121],[1405,627,120,133]],"fps":10,"loop":true},"atk":{"f":[[800,776,139,123],[948,771,121,137],[1077,774,163,134],[1249,767,150,141],[1407,789,119,118]],"fps":12,"loop":false},"esp":{"f":[[815,916,166,98],[981,908,126,105],[1110,908,121,105]],"fps":10,"loop":false},"morte":{"f":[[1245,908,126,102],[1384,938,126,68]],"fps":5,"loop":false}},"olha":1,"refH":124}};
+const IMG=new Image();IMG.src="criaturas.png";
+// hit = quadro do ataque em que o dano acontece. alc = alcance do ataque. altura = tamanho na tela (px).
+const TIPOS={
+ boitata:{sheet:"serpente",nome:"Boitatá",hp:60,vel:70,alc:95,dano:8,cd:1.6,altura:90,hit:2},
+ jacare:{sheet:"jacare",nome:"Jacaré-xamã",hp:50,vel:45,alc:190,dano:7,cd:2.2,altura:100,hit:4},
+ cavaleiro:{sheet:"cavaleiro",nome:"Cavaleiro",hp:80,vel:120,alc:80,dano:10,cd:1.8,altura:100,hit:3},
+ saci:{sheet:"saci",nome:"Saci",hp:35,vel:140,alc:65,dano:5,cd:1.1,altura:70,hit:1}};
+const lista=[];
+const API={lista,aggro:280,aoAcertarJogador:null,aoDerrotar:null};
+function spawn(tipo,x,y){const t=TIPOS[tipo];const e={tipo,t,x,y,hp:t.hp,max:t.hp,st:"idle",fi:0,tm:0,cd:0,acertou:false,face:1,fade:1};lista.push(e);return e}
+function troca(e,st){if(e.st!==st){e.st=st;e.fi=0;e.tm=0;e.acertou=false}}
+function anim(e){const A=ATLAS[e.t.sheet];return A.anim[e.st]||A.anim.idle}
+function update(dt,p,colide){
+ for(let i=lista.length-1;i>=0;i--){const e=lista[i],an=anim(e);
+  e.cd=Math.max(0,e.cd-dt);e.tm+=dt;
+  const ivl=1/an.fps;while(e.tm>=ivl){e.tm-=ivl;e.fi++;
+   if(e.fi>=an.f.length){if(an.loop)e.fi=0;else{e.fi=an.f.length-1;
+    if(e.st==="atk"||e.st==="esp")troca(e,"idle");else if(e.st==="morte")e.fade-=0.0001}}}
+  if(e.st==="morte"){e.fade-=dt*0.5;if(e.fade<=0)lista.splice(i,1);continue}
+  const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);e.face=dx>=0?1:-1;
+  if(e.st==="atk"){
+   if(!e.acertou&&e.fi>=e.t.hit){e.acertou=true;if(d<=e.t.alc+20){if(p.hp!==undefined)p.hp=Math.max(0,p.hp-e.t.dano);API.aoAcertarJogador&&API.aoAcertarJogador(e)}}
+   continue}
+  if(e.st==="esp")continue;
+  if(d>API.aggro){troca(e,"idle");continue}
+  if(d<=e.t.alc*0.85){if(e.cd<=0){troca(e,"atk");e.cd=e.t.cd}else troca(e,"idle")}
+  else{troca(e,"move");const nx=e.x+dx/d*e.t.vel*dt,ny=e.y+dy/d*e.t.vel*dt;
+   if(!colide||!colide(nx,e.y))e.x=nx;if(!colide||!colide(e.x,ny))e.y=ny}}}
+function draw(ctx){
+ ctx.imageSmoothingEnabled=false;
+ [...lista].sort((a,b)=>a.y-b.y).forEach(e=>{
+  const A=ATLAS[e.t.sheet],an=anim(e),f=an.f[Math.min(e.fi,an.f.length-1)],k=e.t.altura/A.refH,w=f[2]*k,h=f[3]*k;
+  ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,e.fade));
+  ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(e.x,e.y+2,w*.3,5,0,0,7);ctx.fill();
+  ctx.translate(e.x,e.y);ctx.scale(e.face*A.olha,1);
+  ctx.drawImage(IMG,f[0],f[1],f[2],f[3],-w/2,-h+4,w,h);ctx.restore();
+  if(e.st!=="morte"){const bw=44,bx=e.x-bw/2,by=e.y-e.t.altura-8;
+   ctx.fillStyle="#000a";ctx.fillRect(bx-1,by-1,bw+2,6);ctx.fillStyle="#e05347";ctx.fillRect(bx,by,bw*e.hp/e.max,4)}})}
+// golpe do jogador: atinge quem estiver à frente dentro do alcance
+function golpe(p,alcance=85,dano=12){let n=0;
+ lista.forEach(e=>{if(e.st==="morte")return;const dx=e.x-p.x,dy=e.y-p.y;
+  if(Math.hypot(dx,dy)<=alcance+e.t.altura*.25&&dx*p.facing>=-10){e.hp-=dano;n++;
+   if(e.hp<=0){troca(e,"morte");API.aoDerrotar&&API.aoDerrotar(e)}else if(e.st==="idle"||e.st==="move"){e.cd=Math.max(e.cd,.4)}}});return n}
+Object.assign(API,{spawn,update,draw,golpe,TIPOS,ATLAS,IMG});return API})();
+
+</script>
+  <script>
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
     const statusEl = document.getElementById("status-msg");
     const dialogEl = document.getElementById("dialog");
     const dialogTextEl = document.getElementById("dialog-text");
@@ -140,9 +140,11 @@
     const btnInteract = document.getElementById("btn-interact");
     const btnAttack = document.getElementById("btn-attack");
 
+    // Renomeie seus arquivos para estes nomes (sem espaços)
     const MAP_FILE = "Mapa vista de cima.png";
     const SPRITE_FILE = "Sprites.png";
 
+    let DEBUG = false;
     let bgLoaded = false;
     let bgError = false;
     let sheetError = false;
@@ -150,6 +152,9 @@
     let cleanSheet = null;
     let toastMsg = "";
     let toastTimer = 0;
+    let dead = false;
+    let defeated = 0;
+    let hurtFlash = 0;
 
     function showToast(msg, seconds = 2) {
       toastMsg = msg;
@@ -157,10 +162,9 @@
     }
 
     const bg = new Image();
-    bg.crossOrigin = "anonymous";
     bg.onload = () => { bgLoaded = true; };
     bg.onerror = () => { bgError = true; };
-    bg.src = encodeURI(MAP_FILE);
+    bg.src = MAP_FILE;
 
     function detectFramesByRow(imgData, width, height) {
       const d = imgData.data;
@@ -174,10 +178,7 @@
       const rowHasPixel = new Array(height).fill(false);
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
-          if (isSpritePixel(x, y)) {
-            rowHasPixel[y] = true;
-            break;
-          }
+          if (isSpritePixel(x, y)) { rowHasPixel[y] = true; break; }
         }
       }
 
@@ -199,16 +200,23 @@
         const colHasPixel = new Array(width).fill(false);
         for (let x = 0; x < width; x++) {
           for (let y = band.top; y <= band.bottom; y++) {
-            if (isSpritePixel(x, y)) {
-              colHasPixel[x] = true;
-              break;
-            }
+            if (isSpritePixel(x, y)) { colHasPixel[x] = true; break; }
           }
         }
 
         const frames = [];
         let startX = null;
         let gap = 0;
+        const push = (sx, ex) => {
+          if (ex - sx >= 8) {
+            frames.push({
+              x: Math.max(0, sx - 2),
+              y: Math.max(0, band.top - 2),
+              w: Math.min(width, ex + 2) - Math.max(0, sx - 2),
+              h: Math.min(height, band.bottom + 2) - Math.max(0, band.top - 2)
+            });
+          }
+        };
         for (let x = 0; x < width; x++) {
           if (colHasPixel[x]) {
             if (startX === null) startX = x;
@@ -216,37 +224,18 @@
           } else if (startX !== null) {
             gap++;
             if (gap > 2) {
-              const endX = x - gap;
-              if (endX - startX >= 8) {
-                frames.push({
-                  x: Math.max(0, startX - 2),
-                  y: Math.max(0, band.top - 2),
-                  w: Math.min(width, endX + 2) - Math.max(0, startX - 2),
-                  h: Math.min(height, band.bottom + 2) - Math.max(0, band.top - 2)
-                });
-              }
+              push(startX, x - gap);
               startX = null;
               gap = 0;
             }
           }
         }
-        if (startX !== null) {
-          const endX = Math.max(startX, width - 1 - gap);
-          if (endX - startX >= 8) {
-            frames.push({
-              x: Math.max(0, startX - 2),
-              y: Math.max(0, band.top - 2),
-              w: Math.min(width, endX + 2) - Math.max(0, startX - 2),
-              h: Math.min(height, band.bottom + 2) - Math.max(0, band.top - 2)
-            });
-          }
-        }
+        if (startX !== null) push(startX, Math.max(startX, width - 1 - gap));
         return frames;
       });
     }
 
     const rawSheet = new Image();
-    rawSheet.crossOrigin = "anonymous";
     rawSheet.onload = () => {
       try {
         const off = document.createElement("canvas");
@@ -260,9 +249,7 @@
 
         const d = imgData.data;
         for (let i = 0; i < d.length; i += 4) {
-          if (d[i] < 16 && d[i + 1] < 16 && d[i + 2] < 16) {
-            d[i + 3] = 0;
-          }
+          if (d[i] < 16 && d[i + 1] < 16 && d[i + 2] < 16) d[i + 3] = 0;
         }
         octx.putImageData(imgData, 0, 0);
         cleanSheet = off;
@@ -271,7 +258,7 @@
       }
     };
     rawSheet.onerror = () => { sheetError = true; };
-    rawSheet.src = encodeURI(SPRITE_FILE);
+    rawSheet.src = SPRITE_FILE;
 
     const animConfig = {
       idle:   { row: 0, fps: 7,  loop: true },
@@ -282,17 +269,14 @@
     };
 
     const player = {
-      x: 615,
-      y: 575,
-      r: 14,
-      walkSpeed: 165,
-      runSpeed: 265,
-      facing: 1,
-      state: "idle",
-      frameIndex: 0,
-      frameTimer: 0,
-      target: null,
-      targetHeightPx: 68
+      x: 615, y: 575, r: 14,
+      walkSpeed: 165, runSpeed: 265,
+      facing: 1, state: "idle",
+      frameIndex: 0, frameTimer: 0,
+      target: null, pendingSpot: null,
+      targetHeightPx: 68,
+      hp: 100, maxHp: 100,
+      hitDone: false, stuck: 0
     };
 
     const obstacles = [
@@ -316,6 +300,31 @@
     let runToggle = false;
     let crouchHold = false;
 
+    // ---------- Inimigos ----------
+    const TOTAL_INIMIGOS = 4;
+    Inimigos.spawn("boitata", 1000, 300);
+    Inimigos.spawn("saci", 300, 560);
+    Inimigos.spawn("cavaleiro", 1100, 360);
+    Inimigos.spawn("jacare", 500, 200);
+
+    Inimigos.aoAcertarJogador = (e) => {
+      hurtFlash = 0.25;
+      showToast(e.t.nome + " te atingiu!", 1);
+      if (player.hp <= 0 && !dead) {
+        dead = true;
+        openDialog("Luiz caiu. O peso foi demais por agora. Toque em Fechar para recomeçar.");
+      }
+    };
+
+    Inimigos.aoDerrotar = (e) => {
+      defeated++;
+      showToast(e.t.nome + ": vínculo rompido", 2);
+      if (defeated >= TOTAL_INIMIGOS) {
+        setTimeout(() => openDialog("Os contratos forçados se desfizeram. As criaturas estão livres para escolher o próprio caminho."), 1200);
+      }
+    };
+
+    // ---------- Animação do jogador ----------
     function getFramesForState(stateName) {
       const cfg = animConfig[stateName] || animConfig.idle;
       return rowFrames[cfg.row] || [];
@@ -329,12 +338,14 @@
     }
 
     function triggerAttack() {
-      if (activeDialog) return;
+      if (activeDialog || dead || player.state === "attack") return;
       player.target = null;
+      player.pendingSpot = null;
+      player.hitDone = false;
       setState("attack");
-      showToast("Ataque executado", 1.2);
     }
 
+    // ---------- Controles ----------
     btnRun.addEventListener("click", (e) => {
       e.stopPropagation();
       runToggle = !runToggle;
@@ -349,10 +360,7 @@
       player.target = null;
       btnCrouch.classList.add("active");
     });
-    const releaseCrouch = () => {
-      crouchHold = false;
-      btnCrouch.classList.remove("active");
-    };
+    const releaseCrouch = () => { crouchHold = false; btnCrouch.classList.remove("active"); };
     btnCrouch.addEventListener("pointerup", releaseCrouch);
     btnCrouch.addEventListener("pointerleave", releaseCrouch);
     btnCrouch.addEventListener("pointercancel", releaseCrouch);
@@ -377,25 +385,27 @@
         return;
       }
 
-      if (k === "e") checkNearbyHotspot(true);
+      if (k === "g") DEBUG = !DEBUG;
+      else if (k === "e") checkNearbyHotspot(true);
       else if (e.code === "Space") triggerAttack();
     });
 
-    window.addEventListener("keyup", (e) => {
-      keys[e.key.toLowerCase()] = false;
-    });
+    window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+    window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 
     dialogCloseEl.addEventListener("click", closeDialog);
 
     function openDialog(text) {
       activeDialog = true;
       player.target = null;
+      player.pendingSpot = null;
       setState("idle");
       dialogTextEl.textContent = text;
       dialogEl.style.display = "block";
     }
 
     function closeDialog() {
+      if (dead) { location.reload(); return; }
       activeDialog = false;
       dialogEl.style.display = "none";
     }
@@ -409,7 +419,7 @@
     }
 
     canvas.addEventListener("pointerdown", (e) => {
-      if (activeDialog) return;
+      if (activeDialog || dead) return;
       const pt = getCanvasCoords(e.clientX, e.clientY);
 
       const clickedSpot = hotspots.find(h => Math.hypot(pt.x - h.x, pt.y - h.y) <= h.radius + 15);
@@ -417,24 +427,27 @@
         const distToPlayer = Math.hypot(player.x - clickedSpot.x, player.y - clickedSpot.y);
         if (distToPlayer <= 130) {
           openDialog(`${clickedSpot.nome}: ${clickedSpot.msg}`);
-          return;
+        } else {
+          // anda até o ponto e abre o diálogo ao chegar perto
+          player.pendingSpot = clickedSpot;
+          player.target = { x: clickedSpot.x, y: clickedSpot.y };
         }
+        return;
       }
 
       if (player.state !== "attack") {
+        player.pendingSpot = null;
         player.target = pt;
       }
     });
 
     function checkNearbyHotspot(notifyIfNone = false) {
       const near = hotspots.find(h => Math.hypot(player.x - h.x, player.y - h.y) <= 130);
-      if (near) {
-        openDialog(`${near.nome}: ${near.msg}`);
-      } else if (notifyIfNone) {
-        showToast("Aproxime-se de um ponto amarelo para interagir");
-      }
+      if (near) openDialog(`${near.nome}: ${near.msg}`);
+      else if (notifyIfNone) showToast("Aproxime-se de um ponto amarelo para interagir");
     }
 
+    // ---------- Física ----------
     function collides(nx, ny) {
       if (nx < player.r || nx > canvas.width - player.r || ny < player.r || ny > canvas.height - player.r) {
         return true;
@@ -456,11 +469,16 @@
     function updateAnimation(dt) {
       const cfg = animConfig[player.state] || animConfig.idle;
       const frames = getFramesForState(player.state);
-      if (!frames.length) return;
-
-      if (player.frameIndex >= frames.length) {
-        player.frameIndex = 0;
+      if (!frames.length) {
+        // sem sprites: o ataque dura um tempo fixo para o jogo continuar funcionando
+        if (player.state === "attack") {
+          player.frameTimer += dt;
+          if (player.frameTimer > 0.35) setState("idle");
+        }
+        return;
       }
+
+      if (player.frameIndex >= frames.length) player.frameIndex = 0;
 
       player.frameTimer += dt;
       const interval = 1 / cfg.fps;
@@ -469,13 +487,9 @@
         player.frameTimer -= interval;
         player.frameIndex++;
         if (player.frameIndex >= frames.length) {
-          if (cfg.loop) {
-            player.frameIndex = 0;
-          } else if (player.state === "crouch") {
-            player.frameIndex = frames.length - 1;
-          } else {
-            setState("idle");
-          }
+          if (cfg.loop) player.frameIndex = 0;
+          else if (player.state === "crouch") player.frameIndex = frames.length - 1;
+          else setState("idle");
         }
       }
     }
@@ -485,8 +499,22 @@
         toastTimer -= dt;
         if (toastTimer <= 0) toastMsg = "";
       }
+      if (hurtFlash > 0) hurtFlash -= dt;
 
-      if (activeDialog || player.state === "attack") {
+      if (!activeDialog && !dead) Inimigos.update(dt, player, collides);
+
+      if (activeDialog || dead) {
+        updateAnimation(dt);
+        return;
+      }
+
+      if (player.state === "attack") {
+        // o golpe acontece no meio da animação
+        const atFrame = rowFrames.length ? player.frameIndex >= 2 : player.frameTimer > 0.12;
+        if (!player.hitDone && atFrame) {
+          player.hitDone = true;
+          Inimigos.golpe(player, 85, 12);
+        }
         updateAnimation(dt);
         return;
       }
@@ -502,6 +530,7 @@
 
       if (vx !== 0 || vy !== 0) {
         player.target = null;
+        player.pendingSpot = null;
         if (vx < 0) player.facing = -1;
         if (vx > 0) player.facing = 1;
 
@@ -514,15 +543,33 @@
         const dy = player.target.y - player.y;
         const dist = Math.hypot(dx, dy);
 
+        // chegou perto do ponto de interesse: abre o diálogo
+        if (player.pendingSpot && Math.hypot(player.x - player.pendingSpot.x, player.y - player.pendingSpot.y) <= 110) {
+          const s = player.pendingSpot;
+          player.pendingSpot = null;
+          openDialog(`${s.nome}: ${s.msg}`);
+          return;
+        }
+
         if (dist < 6) {
           player.target = null;
           setState("idle");
         } else {
           if (dx < -2) player.facing = -1;
           if (dx > 2) player.facing = 1;
-          const speed = (isRunning || dist > 190) ? player.runSpeed : player.walkSpeed;
+          const run = isRunning || dist > 190;
+          const speed = run ? player.runSpeed : player.walkSpeed;
+          const bx = player.x, by = player.y;
           moveStep((dx / dist) * speed * dt, (dy / dist) * speed * dt);
-          setState((isRunning || dist > 190) ? "run" : "walk");
+          setState(run ? "run" : "walk");
+
+          // travou num obstáculo: desiste do destino
+          if (Math.hypot(player.x - bx, player.y - by) < speed * dt * 0.1) {
+            player.stuck += dt;
+            if (player.stuck > 0.4) { player.target = null; player.pendingSpot = null; player.stuck = 0; }
+          } else {
+            player.stuck = 0;
+          }
         }
       } else if (isCrouching) {
         setState("crouch");
@@ -533,6 +580,7 @@
       updateAnimation(dt);
     }
 
+    // ---------- Desenho ----------
     function drawPlayer() {
       ctx.beginPath();
       ctx.ellipse(player.x, player.y + 2, 16, 6, 0, 0, Math.PI * 2);
@@ -543,7 +591,7 @@
       if (!cleanSheet || !frames.length) {
         ctx.beginPath();
         ctx.arc(player.x, player.y - 12, player.r, 0, Math.PI * 2);
-        ctx.fillStyle = "#e05347";
+        ctx.fillStyle = hurtFlash > 0 ? "#ffffff" : "#e05347";
         ctx.fill();
         ctx.lineWidth = 2;
         ctx.strokeStyle = "#1b140d";
@@ -557,14 +605,25 @@
       const drawW = drawH * ratio;
 
       ctx.save();
+      if (hurtFlash > 0) ctx.globalAlpha = 0.6;
       ctx.translate(player.x, player.y);
       ctx.scale(player.facing, 1);
-      ctx.drawImage(
-        cleanSheet,
-        f.x, f.y, f.w, f.h,
-        -drawW * 0.5, -drawH + 2, drawW, drawH
-      );
+      ctx.drawImage(cleanSheet, f.x, f.y, f.w, f.h, -drawW * 0.5, -drawH + 2, drawW, drawH);
       ctx.restore();
+    }
+
+    function drawHud() {
+      // barra de vida do jogador
+      ctx.fillStyle = "rgba(20, 17, 14, 0.8)";
+      ctx.fillRect(16, 16, 224, 22);
+      ctx.fillStyle = "#3a2a1e";
+      ctx.fillRect(22, 22, 212, 10);
+      ctx.fillStyle = player.hp > 30 ? "#6fbf73" : "#e05347";
+      ctx.fillRect(22, 22, 212 * (player.hp / player.maxHp), 10);
+      ctx.fillStyle = "#f3ead8";
+      ctx.font = "600 11px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`Libertados: ${defeated}/${TOTAL_INIMIGOS}`, 18, 56);
     }
 
     function draw() {
@@ -577,7 +636,6 @@
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
 
-      // Destino do clique
       if (player.target) {
         ctx.beginPath();
         ctx.arc(player.target.x, player.target.y, 8, 0, Math.PI * 2);
@@ -586,7 +644,6 @@
         ctx.stroke();
       }
 
-      // Pontos interativos
       let hasNearSpot = false;
       for (const h of hotspots) {
         const near = Math.hypot(player.x - h.x, player.y - h.y) <= 130;
@@ -601,7 +658,19 @@
       }
 
       btnInteract.style.opacity = hasNearSpot ? "1" : "0.6";
+
+      Inimigos.draw(ctx);
       drawPlayer();
+      drawHud();
+
+      if (DEBUG) {
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(255,0,0,0.8)";
+        obstacles.forEach(o => ctx.strokeRect(o.x, o.y, o.w, o.h));
+        ctx.strokeStyle = "rgba(0,255,255,0.8)";
+        hotspots.forEach(h => { ctx.beginPath(); ctx.arc(h.x, h.y, 130, 0, Math.PI * 2); ctx.stroke(); });
+        ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.stroke();
+      }
 
       if (toastMsg) {
         ctx.fillStyle = "rgba(20, 17, 14, 0.85)";
@@ -615,8 +684,10 @@
       const info = [];
       if (bgError) info.push(`Erro ao carregar '${MAP_FILE}'`);
       if (sheetError) info.push(`Erro ao processar '${SPRITE_FILE}'`);
-      info.push(`Pos: ${Math.round(player.x)},${Math.round(player.y)} | Ação: ${player.state}`);
-      info.push(`Linhas detectadas: ${rowFrames.length}`);
+      if (!Inimigos.IMG.complete || !Inimigos.IMG.naturalWidth) info.push("Erro ao carregar 'criaturas.png'");
+      if (DEBUG) {
+        info.push(`Pos: ${Math.round(player.x)},${Math.round(player.y)} | Ação: ${player.state} | Linhas: ${rowFrames.length}`);
+      }
       statusEl.textContent = info.join(" • ");
     }
 
