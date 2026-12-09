@@ -16,7 +16,7 @@
       justify-content: center;
       min-height: 100dvh;
       padding: 8px;
-      gap: 8px;
+      gap: 6px;
     }
     .game-wrap {
       position: relative;
@@ -40,9 +40,9 @@
     }
     #status-msg {
       color: #ffcf70;
-      font-size: 12px;
+      font-size: 11px;
       text-align: center;
-      min-height: 16px;
+      min-height: 15px;
     }
     .mobile-controls {
       position: absolute;
@@ -53,6 +53,7 @@
       justify-content: space-between;
       align-items: flex-end;
       pointer-events: none;
+      z-index: 5;
     }
     .btn-group {
       display: flex;
@@ -60,7 +61,7 @@
       pointer-events: auto;
     }
     .ctrl-btn {
-      background: rgba(35, 28, 21, 0.85);
+      background: rgba(35, 28, 21, 0.88);
       color: #f3ead8;
       border: 1.5px solid #9c7a50;
       border-radius: 10px;
@@ -103,8 +104,8 @@
   </style>
 </head>
 <body>
-  <div class="hud-top">Toque no mapa para andar • Use os botões abaixo ou o teclado (WASD / Shift / E / Espaço)</div>
-  <div id="status-msg"></div>
+  <div class="hud-top">Toque no mapa para andar • Use os botões ou teclado (WASD / Shift / E / Espaço)</div>
+  <div id="status-msg">Iniciando...</div>
 
   <div class="game-wrap">
     <canvas id="game" width="1280" height="720"></canvas>
@@ -142,24 +143,24 @@
     const MAP_FILE = "Mapa vista de cima.png";
     const SPRITE_FILE = "Sprites.png";
 
-    const warnings = [];
-    function updateWarnings() {
-      statusEl.textContent = warnings.join(" | ");
+    let bgLoaded = false;
+    let bgError = false;
+    let sheetError = false;
+    let rowFrames = [];
+    let cleanSheet = null;
+    let toastMsg = "";
+    let toastTimer = 0;
+
+    function showToast(msg, seconds = 2) {
+      toastMsg = msg;
+      toastTimer = seconds;
     }
 
-    let bgLoaded = false;
     const bg = new Image();
     bg.crossOrigin = "anonymous";
     bg.onload = () => { bgLoaded = true; };
-    bg.onerror = () => {
-      warnings.push(`Não encontrei '${MAP_FILE}'`);
-      updateWarnings();
-    };
+    bg.onerror = () => { bgError = true; };
     bg.src = encodeURI(MAP_FILE);
-
-    // Guarda os quadros { x, y, w, h } detectados em cada linha (0 a 7)
-    let rowFrames = [];
-    let cleanSheet = null;
 
     function detectFramesByRow(imgData, width, height) {
       const d = imgData.data;
@@ -170,7 +171,6 @@
         return d[idx] > THRESHOLD || d[idx + 1] > THRESHOLD || d[idx + 2] > THRESHOLD;
       }
 
-      // 1. Acha faixas verticais de cada linha
       const rowHasPixel = new Array(height).fill(false);
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
@@ -195,7 +195,6 @@
         bands.push({ top: startY, bottom: height - 1 });
       }
 
-      // 2. Dentro de cada linha, acha cada sprite individual no eixo X
       return bands.map(band => {
         const colHasPixel = new Array(width).fill(false);
         for (let x = 0; x < width; x++) {
@@ -216,7 +215,6 @@
             gap = 0;
           } else if (startX !== null) {
             gap++;
-            // Pequena tolerância de 2px caso haja um vão fino dentro do mesmo boneco
             if (gap > 2) {
               const endX = x - gap;
               if (endX - startX >= 8) {
@@ -233,7 +231,7 @@
           }
         }
         if (startX !== null) {
-          const endX = width - 1 - gap;
+          const endX = Math.max(startX, width - 1 - gap);
           if (endX - startX >= 8) {
             frames.push({
               x: Math.max(0, startX - 2),
@@ -269,17 +267,12 @@
         octx.putImageData(imgData, 0, 0);
         cleanSheet = off;
       } catch (err) {
-        warnings.push("Não foi possível processar os quadros automaticamente");
-        updateWarnings();
+        sheetError = true;
       }
     };
-    rawSheet.onerror = () => {
-      warnings.push(`Não encontrei '${SPRITE_FILE}'`);
-      updateWarnings();
-    };
+    rawSheet.onerror = () => { sheetError = true; };
     rawSheet.src = encodeURI(SPRITE_FILE);
 
-    // Cada estado aponta apenas para sua própria linha (row)
     const animConfig = {
       idle:   { row: 0, fps: 7,  loop: true },
       walk:   { row: 1, fps: 10, loop: true },
@@ -292,14 +285,14 @@
       x: 615,
       y: 575,
       r: 14,
-      walkSpeed: 155,
-      runSpeed: 250,
+      walkSpeed: 165,
+      runSpeed: 265,
       facing: 1,
       state: "idle",
       frameIndex: 0,
       frameTimer: 0,
       target: null,
-      targetHeightPx: 68 // Altura visual do personagem na tela em pixels
+      targetHeightPx: 68
     };
 
     const obstacles = [
@@ -339,9 +332,11 @@
       if (activeDialog) return;
       player.target = null;
       setState("attack");
+      showToast("Ataque executado", 1.2);
     }
 
-    btnRun.addEventListener("click", () => {
+    btnRun.addEventListener("click", (e) => {
+      e.stopPropagation();
       runToggle = !runToggle;
       btnRun.textContent = runToggle ? "Correr: ON" : "Correr: OFF";
       btnRun.classList.toggle("active", runToggle);
@@ -349,6 +344,7 @@
 
     btnCrouch.addEventListener("pointerdown", (e) => {
       e.preventDefault();
+      e.stopPropagation();
       crouchHold = true;
       player.target = null;
       btnCrouch.classList.add("active");
@@ -361,12 +357,16 @@
     btnCrouch.addEventListener("pointerleave", releaseCrouch);
     btnCrouch.addEventListener("pointercancel", releaseCrouch);
 
-    btnInteract.addEventListener("click", () => {
+    btnInteract.addEventListener("click", (e) => {
+      e.stopPropagation();
       if (activeDialog) closeDialog();
-      else checkNearbyHotspot();
+      else checkNearbyHotspot(true);
     });
 
-    btnAttack.addEventListener("click", triggerAttack);
+    btnAttack.addEventListener("click", (e) => {
+      e.stopPropagation();
+      triggerAttack();
+    });
 
     window.addEventListener("keydown", (e) => {
       const k = e.key.toLowerCase();
@@ -377,7 +377,7 @@
         return;
       }
 
-      if (k === "e") checkNearbyHotspot();
+      if (k === "e") checkNearbyHotspot(true);
       else if (e.code === "Space") triggerAttack();
     });
 
@@ -412,23 +412,26 @@
       if (activeDialog) return;
       const pt = getCanvasCoords(e.clientX, e.clientY);
 
-      const clickedSpot = hotspots.find(h => Math.hypot(pt.x - h.x, pt.y - h.y) <= h.radius);
+      const clickedSpot = hotspots.find(h => Math.hypot(pt.x - h.x, pt.y - h.y) <= h.radius + 15);
       if (clickedSpot) {
         const distToPlayer = Math.hypot(player.x - clickedSpot.x, player.y - clickedSpot.y);
-        if (distToPlayer <= 115) {
+        if (distToPlayer <= 130) {
           openDialog(`${clickedSpot.nome}: ${clickedSpot.msg}`);
           return;
         }
       }
+
       if (player.state !== "attack") {
         player.target = pt;
       }
     });
 
-    function checkNearbyHotspot() {
-      const near = hotspots.find(h => Math.hypot(player.x - h.x, player.y - h.y) <= 115);
+    function checkNearbyHotspot(notifyIfNone = false) {
+      const near = hotspots.find(h => Math.hypot(player.x - h.x, player.y - h.y) <= 130);
       if (near) {
         openDialog(`${near.nome}: ${near.msg}`);
+      } else if (notifyIfNone) {
+        showToast("Aproxime-se de um ponto amarelo para interagir");
       }
     }
 
@@ -478,6 +481,11 @@
     }
 
     function update(dt) {
+      if (toastTimer > 0) {
+        toastTimer -= dt;
+        if (toastTimer <= 0) toastMsg = "";
+      }
+
       if (activeDialog || player.state === "attack") {
         updateAnimation(dt);
         return;
@@ -535,13 +543,15 @@
       if (!cleanSheet || !frames.length) {
         ctx.beginPath();
         ctx.arc(player.x, player.y - 12, player.r, 0, Math.PI * 2);
-        ctx.fillStyle = "#d9534f";
+        ctx.fillStyle = "#e05347";
         ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#1b140d";
+        ctx.stroke();
         return;
       }
 
       const f = frames[Math.min(player.frameIndex, frames.length - 1)];
-      // Normaliza a altura visual de cada quadro para o boneco não "esticar ou encolher" estranho
       const ratio = f.w / f.h;
       const drawH = player.targetHeightPx;
       const drawW = drawH * ratio;
@@ -559,25 +569,55 @@
 
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+
       if (bgLoaded) {
         ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
+      } else {
+        ctx.fillStyle = "#3b2f23";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
 
+      // Destino do clique
+      if (player.target) {
+        ctx.beginPath();
+        ctx.arc(player.target.x, player.target.y, 8, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(255, 226, 158, 0.85)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Pontos interativos
       let hasNearSpot = false;
       for (const h of hotspots) {
-        const near = Math.hypot(player.x - h.x, player.y - h.y) <= 115;
+        const near = Math.hypot(player.x - h.x, player.y - h.y) <= 130;
         if (near) hasNearSpot = true;
         ctx.beginPath();
-        ctx.arc(h.x, h.y, near ? 12 : 7, 0, Math.PI * 2);
-        ctx.fillStyle = near ? "rgba(255, 210, 110, 0.92)" : "rgba(255, 210, 110, 0.45)";
+        ctx.arc(h.x, h.y, near ? 13 : 8, 0, Math.PI * 2);
+        ctx.fillStyle = near ? "rgba(255, 210, 110, 0.95)" : "rgba(255, 210, 110, 0.5)";
         ctx.fill();
         ctx.lineWidth = 2;
         ctx.strokeStyle = "#2b1d0e";
         ctx.stroke();
       }
 
-      btnInteract.style.opacity = hasNearSpot ? "1" : "0.55";
+      btnInteract.style.opacity = hasNearSpot ? "1" : "0.6";
       drawPlayer();
+
+      if (toastMsg) {
+        ctx.fillStyle = "rgba(20, 17, 14, 0.85)";
+        ctx.fillRect(canvas.width / 2 - 220, 16, 440, 32);
+        ctx.fillStyle = "#ffe29e";
+        ctx.font = "600 14px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(toastMsg, canvas.width / 2, 37);
+      }
+
+      const info = [];
+      if (bgError) info.push(`Erro ao carregar '${MAP_FILE}'`);
+      if (sheetError) info.push(`Erro ao processar '${SPRITE_FILE}'`);
+      info.push(`Pos: ${Math.round(player.x)},${Math.round(player.y)} | Ação: ${player.state}`);
+      info.push(`Linhas detectadas: ${rowFrames.length}`);
+      statusEl.textContent = info.join(" • ");
     }
 
     let last = performance.now();
