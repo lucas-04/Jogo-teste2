@@ -27,16 +27,20 @@
     .hud-top { font-size: 12px; opacity: 0.92; text-align: center; }
     #status-msg { color: #ffcf70; font-size: 11px; text-align: center; min-height: 15px; }
 
-    /* Joystick virtual */
+    /* Controles externos sob o jogo */
+    #ctl {
+      width: 100%; max-width: 1120px;
+      display: flex; gap: 12px; align-items: center; justify-content: space-between;
+      padding: 4px 2px;
+    }
     .joystick-zone {
-      position: absolute; bottom: 14px; left: 16px;
+      position: relative; flex: 0 0 auto;
       width: 118px; height: 118px;
       border-radius: 50%;
-      background: rgba(24, 19, 14, 0.55);
-      border: 1.5px solid rgba(180, 141, 90, 0.65);
+      background: rgba(24, 19, 14, 0.72);
+      border: 1.5px solid rgba(180, 141, 90, 0.75);
       pointer-events: auto;
       touch-action: none;
-      z-index: 6;
     }
     .joystick-knob {
       position: absolute;
@@ -52,16 +56,17 @@
     }
 
     .mobile-controls {
-      position: absolute; bottom: 10px; left: 142px; right: 10px;
-      display: flex; justify-content: space-between; align-items: flex-end;
-      pointer-events: none; z-index: 5;
+      flex: 1;
+      display: flex; flex-direction: column; gap: 8px;
+      justify-content: center;
+      pointer-events: auto;
     }
-    .btn-group { display: flex; gap: 6px; pointer-events: auto; flex-wrap: wrap; max-width: 56%; }
-    .btn-group.right { justify-content: flex-end; }
+    .btn-group { display: flex; gap: 6px; pointer-events: auto; flex-wrap: wrap; max-width: 100%; justify-content: flex-start; }
+    .btn-group.right { justify-content: flex-start; }
     .ctrl-btn {
-      background: rgba(32, 25, 18, 0.92); color: #f3ead8;
+      background: rgba(32, 25, 18, 0.94); color: #f3ead8;
       border: 1.5px solid #9c7a50; border-radius: 10px;
-      padding: 8px 11px; font-size: 12px; font-weight: 600;
+      padding: 11px 13px; font-size: 13px; font-weight: 600;
       touch-action: none; cursor: pointer;
     }
     .ctrl-btn:active, .ctrl-btn.active { background: rgba(140, 109, 70, 0.95); }
@@ -69,8 +74,36 @@
     .ctrl-btn.skill { border-color: #7cc4fa; color: #bfe5ff; }
     .ctrl-btn.cycle { border-color: #b79ced; color: #e4d8ff; }
 
+    /* HUD HTML */
+    #hud2 {
+      position: absolute; top: 6px; left: 6px; right: 6px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+      pointer-events: none; z-index: 4;
+      font: 600 12px system-ui, sans-serif; color: #f3ead8;
+    }
+    #hud2 .box {
+      background: rgba(18, 15, 12, 0.82);
+      border: 1px solid rgba(156, 122, 80, 0.5);
+      border-radius: 6px; padding: 6px 8px; line-height: 1.35;
+    }
+    #hud2 .bar { height: 7px; border-radius: 3px; background: #3a2a1e; margin-bottom: 4px; overflow: hidden; }
+    #hud2 .bar i { display: block; height: 100%; width: 0; }
+    #hp-fill { background: #6fbf73; }
+    #xp-fill { background: #7cc4fa; }
+    #hud-left { min-width: 150px; max-width: 58%; }
+    #hud-right { color: #ffcf70; display: none; }
+
+    #toast2 {
+      position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+      max-width: 92%; text-align: center;
+      background: rgba(18, 15, 12, 0.92); border: 1px solid #b48d5a; color: #ffe29e;
+      border-radius: 8px; padding: 7px 12px;
+      font: 600 13px system-ui, sans-serif;
+      opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 8;
+    }
+
     #dialog {
-      position: absolute; bottom: 72px; left: 50%; transform: translateX(-50%);
+      position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
       display: none; width: min(92%, 680px);
       background: rgba(24, 19, 14, 0.97); border: 1.5px solid #b48d5a; border-radius: 8px;
       padding: 12px 14px; line-height: 1.45; font-size: 14px; z-index: 10;
@@ -94,8 +127,20 @@
   <div class="hud-top">Joystick p/ andar • Toque nos pontos p/ inspecionar • WASD / Shift / E / Espaço / Q / 1-3 • G = debug</div>
   <div id="status-msg"></div>
 
-  <div class="game-wrap">
+  <div class="game-wrap" id="game-wrap">
     <canvas id="game" width="1280" height="720"></canvas>
+
+    <div id="hud2">
+      <div class="box" id="hud-left">
+        <div class="bar"><i id="hp-fill"></i></div>
+        <div class="bar"><i id="xp-fill"></i></div>
+        <div id="hud-t1"></div>
+        <div id="hud-t2" style="color:#bfe5ff"></div>
+      </div>
+      <div class="box" id="hud-right"></div>
+    </div>
+
+    <div id="toast2"></div>
 
     <div id="dialog">
       <div class="dialog-body">
@@ -104,7 +149,9 @@
       </div>
       <button id="dialog-close">Fechar</button>
     </div>
+  </div>
 
+  <div id="ctl">
     <div class="joystick-zone" id="joystick-zone" aria-label="Joystick de movimento">
       <div class="joystick-knob" id="joystick-knob"></div>
     </div>
@@ -467,6 +514,7 @@
       Object.assign(API, { clear, spawn, update, draw, drawEntity, golpe, TIPOS, ATLAS, IMG });
       return API;
     })();
+    window.Inimigos = Inimigos;
   </script>
 
   <script>
@@ -480,6 +528,7 @@
     const dialogCloseEl = document.getElementById("dialog-close");
     const dialogPreviewEl = document.getElementById("dialog-preview");
     const previewCtx = dialogPreviewEl.getContext("2d");
+    const toastEl = document.getElementById("toast2");
 
     const joyZone = document.getElementById("joystick-zone");
     const joyKnob = document.getElementById("joystick-knob");
@@ -502,13 +551,27 @@
     let sheetError = false;
     let rowFrames = [];
     let cleanSheet = null;
-    let toastMsg = "";
-    let toastTimer = 0;
+    let toastTimerId = null;
     let dead = false;
     let defeated = 0;
     let hurtFlash = 0;
     let screenShake = 0;
     let worldTime = 0;
+
+    // Vinheta pré-renderizada
+    const vigCanvas = document.createElement("canvas");
+    vigCanvas.width = canvas.width;
+    vigCanvas.height = canvas.height;
+    (() => {
+      const vctx = vigCanvas.getContext("2d");
+      const w = vigCanvas.width;
+      const h = vigCanvas.height;
+      const g = vctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.24, w * 0.5, h * 0.5, w * 0.64);
+      g.addColorStop(0, "rgba(0,0,0,0)");
+      g.addColorStop(1, "rgba(10,8,5,0.38)");
+      vctx.fillStyle = g;
+      vctx.fillRect(0, 0, w, h);
+    })();
 
     // Estado do joystick analógico
     const joy = { active: false, pointerId: null, x: 0, y: 0, maxRadius: 38 };
@@ -589,7 +652,7 @@
       { id: "passo", nome: "Passo Relâmpago", minLv: 3, cd: 4.0 }
     ];
 
-    function updateSkillButtonLabel() {
+    function renderSkillButtonLabel() {
       const sk = SKILLS[prog.selectedSkill] || SKILLS[0];
       const ready = prog.unlocked.includes(sk.id);
       if (!ready) {
@@ -603,18 +666,40 @@
         : `${sk.nome.split(" ")[0]} [Q]`;
     }
 
+    let lastLab = 0;
+    let labTimer = null;
+    function updateSkillButtonLabel() {
+      const now = performance.now();
+      if (now - lastLab >= 200) {
+        lastLab = now;
+        renderSkillButtonLabel();
+        return;
+      }
+      if (!labTimer) {
+        labTimer = setTimeout(() => {
+          labTimer = null;
+          lastLab = performance.now();
+          renderSkillButtonLabel();
+        }, 200 - (now - lastLab));
+      }
+    }
+
     function cycleSkill() {
       const nextIdx = (prog.selectedSkill + 1) % SKILLS.length;
       prog.selectedSkill = nextIdx;
       const sk = SKILLS[nextIdx];
-      updateSkillButtonLabel();
+      renderSkillButtonLabel();
       const statusTxt = prog.unlocked.includes(sk.id) ? "Pronta" : `Bloqueada (Nv.${sk.minLv})`;
       showToast(`${sk.nome} — ${statusTxt}`, 1.5);
     }
 
     function showToast(msg, seconds = 2.2) {
-      toastMsg = msg;
-      toastTimer = seconds;
+      toastEl.textContent = msg;
+      toastEl.style.opacity = "1";
+      clearTimeout(toastTimerId);
+      toastTimerId = setTimeout(() => {
+        toastEl.style.opacity = "0";
+      }, seconds * 1000);
     }
 
     const bg = new Image();
@@ -628,7 +713,6 @@
     frontBg.onload = () => { frontLoaded = true; };
     frontBg.src = encodeURI(FRONT_MAP_FILE);
 
-    // Geometria do cenário construída em camadas (trilhas, muros, cercas, poças e props)
     const trails = [
       [[190, 560], [430, 575], [615, 575], [750, 425], [965, 345], [1120, 360]],
       [[310, 265], [520, 320], [750, 425], [880, 560], [1030, 615]]
@@ -744,7 +828,7 @@
         spawnBurst(player.x, player.y - 16, 16, "ember");
         showToast(`Nível ${prog.level}!${novaHab}`, 3);
       }
-      updateSkillButtonLabel();
+      renderSkillButtonLabel();
     }
 
     function updateFragments(dt) {
@@ -819,7 +903,7 @@
       prog.skillMaxCd = sk.cd;
 
       if (sk.id === "corte") {
-        player.hitDone = false;
+        player.hitDone = true;
         setState("attack");
         const hits = Inimigos.golpe(player, 135, 18 + prog.bonusAtk);
         screenShake = 4.5;
@@ -838,7 +922,7 @@
         spawnBurst(player.x, player.y - 14, 12, "dust");
         showToast(hits ? `Passo Relâmpago acertou ${hits}!` : "Passo Relâmpago!", 1.4);
       }
-      updateSkillButtonLabel();
+      renderSkillButtonLabel();
     }
 
     function updateParticles(dt) {
@@ -880,19 +964,7 @@
       }
     }
 
-    function drawCanopiesAbove(entityY) {
-      if (!bgLoaded) return;
-      for (const c of canopyOverlays) {
-        if (entityY < c.cutoffY) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(c.x, c.y, c.w, c.h);
-          ctx.clip();
-          ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
-          ctx.restore();
-        }
-      }
-    }
+    function drawCanopiesAbove() {}
 
     function detectFramesByRow(imgData, width, height) {
       const d = imgData.data;
@@ -1033,6 +1105,31 @@
       Inimigos.spawn("jacare", 500, 200);
     }
 
+    function syncHtmlHud() {
+      const hpFill = document.getElementById("hp-fill");
+      const xpFill = document.getElementById("xp-fill");
+      const t1 = document.getElementById("hud-t1");
+      const t2 = document.getElementById("hud-t2");
+      const r = document.getElementById("hud-right");
+
+      hpFill.style.width = Math.max(0, 100 * player.hp / player.maxHp) + "%";
+      hpFill.style.background = player.hp > 30 ? "#6fbf73" : "#e05347";
+      xpFill.style.width = Math.max(0, Math.min(100, 100 * prog.xp / prog.xpNext)) + "%";
+      t1.textContent = `Nv ${prog.level} · Frag ${prog.xp}/${prog.xpNext} · Libertados ${defeated}`;
+      const sk = SKILLS[prog.selectedSkill] || SKILLS[0];
+      t2.textContent = `${sk.nome} (+${prog.bonusAtk} ATK)`;
+
+      const fila = Inimigos.filaRespawn;
+      if (fila.length) {
+        r.style.display = "block";
+        r.innerHTML = "Renasce:<br>" + fila.map(x => `${(Inimigos.TIPOS[x.tipo] || {}).nome || x.tipo}: ${Math.max(0, x.timer).toFixed(0)}s`).join("<br>");
+      } else {
+        r.style.display = "none";
+      }
+    }
+
+    let hudIntervalId = setInterval(syncHtmlHud, 150);
+
     function resetRun() {
       dead = false;
       defeated = 0;
@@ -1061,7 +1158,10 @@
       player.stuck = 0;
       setState("idle");
       spawnEnemies();
-      updateSkillButtonLabel();
+      renderSkillButtonLabel();
+      syncHtmlHud();
+      clearInterval(hudIntervalId);
+      hudIntervalId = setInterval(syncHtmlHud, 150);
       showToast("Nova tentativa iniciada", 1.5);
     }
 
@@ -1091,7 +1191,8 @@
     };
 
     spawnEnemies();
-    updateSkillButtonLabel();
+    renderSkillButtonLabel();
+    syncHtmlHud();
 
     const keys = {};
     let activeDialog = false;
@@ -1182,7 +1283,7 @@
         const idx = Number(k) - 1;
         if (SKILLS[idx]) {
           prog.selectedSkill = idx;
-          updateSkillButtonLabel();
+          renderSkillButtonLabel();
           showToast(`Habilidade selecionada: ${SKILLS[idx].nome}`, 1.2);
         }
       } else if (e.code === "Space") {
@@ -1340,10 +1441,6 @@
     }
 
     function update(dt) {
-      if (toastTimer > 0) {
-        toastTimer -= dt;
-        if (toastTimer <= 0) toastMsg = "";
-      }
       if (hurtFlash > 0) hurtFlash -= dt;
       if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 26);
       if (player.dustCd > 0) player.dustCd -= dt;
@@ -1500,7 +1597,6 @@
     }
 
     function drawBuiltTerrain() {
-      // Trilhas de terra batida integradas ao percurso
       ctx.save();
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
@@ -1518,7 +1614,6 @@
         ctx.stroke();
       }
 
-      // Poças de água com reflexo suave
       for (const p of puddles) {
         const shim = 0.85 + Math.sin(worldTime * 3 + p.x * 0.02) * 0.15;
         ctx.fillStyle = `rgba(54, 88, 102, ${0.42 * shim})`;
@@ -1533,7 +1628,6 @@
         ctx.stroke();
       }
 
-      // Muros de pedra construídos no cenário
       for (const w of stoneWalls) {
         ctx.fillStyle = "rgba(0,0,0,0.32)";
         ctx.fillRect(w.x + 2, w.y + 8, w.w, w.h);
@@ -1556,7 +1650,6 @@
     function drawWorldProps() {
       drawBuiltTerrain();
 
-      // Zonas de luz suaves
       for (const lm of landmarks) {
         const pulse = 1 + Math.sin(worldTime * 2.2 + lm.x * 0.01) * 0.08;
         const grad = ctx.createRadialGradient(lm.x, lm.y, 4, lm.x, lm.y, lm.r * pulse);
@@ -1568,7 +1661,6 @@
         ctx.fill();
       }
 
-      // Arbustos balançando
       for (const b of bushes) {
         const ox = Math.sin(worldTime * 2.1 + b.sway) * 2.5;
         ctx.save();
@@ -1586,7 +1678,6 @@
         ctx.restore();
       }
 
-      // Braseiros / tochas animadas no cenário
       for (let idx = 0; idx < braziers.length; idx++) {
         const br = braziers[idx];
         const flicker = Math.sin(worldTime * 9 + idx * 1.7) * 2.2;
@@ -1618,7 +1709,6 @@
     }
 
     function drawAtmosphere() {
-      // Névoa baixa em movimento
       for (const band of fogBands) {
         const grad = ctx.createLinearGradient(band.x, band.y, band.x + band.w, band.y);
         grad.addColorStop(0, "rgba(225, 214, 192, 0)");
@@ -1628,63 +1718,16 @@
         ctx.fillRect(band.x, band.y, band.w, band.h);
       }
 
-      const levelGlow = Math.min(0.12, (prog.level - 1) * 0.03);
-      const grad = ctx.createRadialGradient(
-        canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.24,
-        canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.64
-      );
-      grad.addColorStop(0, "rgba(0, 0, 0, 0)");
-      grad.addColorStop(1, "rgba(10, 8, 5, 0.38)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(vigCanvas, 0, 0);
 
+      const levelGlow = Math.min(0.12, (prog.level - 1) * 0.03);
       if (levelGlow > 0) {
         ctx.fillStyle = `rgba(124, 196, 250, ${levelGlow})`;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
     }
 
-    function drawHud() {
-      ctx.fillStyle = "rgba(18, 15, 12, 0.86)";
-      ctx.fillRect(16, 16, 266, 74);
-      ctx.strokeStyle = "rgba(156, 122, 80, 0.45)";
-      ctx.strokeRect(16, 16, 266, 74);
-
-      ctx.fillStyle = "#3a2a1e";
-      ctx.fillRect(24, 24, 250, 9);
-      ctx.fillStyle = player.hp > 30 ? "#6fbf73" : "#e05347";
-      ctx.fillRect(24, 24, 250 * Math.max(0, player.hp / player.maxHp), 9);
-
-      ctx.fillStyle = "#1e2c38";
-      ctx.fillRect(24, 38, 250, 7);
-      ctx.fillStyle = "#7cc4fa";
-      ctx.fillRect(24, 38, 250 * Math.max(0, Math.min(1, prog.xp / prog.xpNext)), 7);
-
-      ctx.fillStyle = "#f3ead8";
-      ctx.font = "600 11px system-ui, sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText(`LV ${prog.level} • Frag: ${prog.xp}/${prog.xpNext} • Libertados: ${defeated}`, 24, 62);
-
-      const sk = SKILLS[prog.selectedSkill] || SKILLS[0];
-      ctx.fillStyle = "#bfe5ff";
-      ctx.fillText(`Hab: ${sk.nome} (+${prog.bonusAtk} ATK)`, 24, 78);
-
-      if (Inimigos.filaRespawn.length > 0) {
-        const boxW = 220;
-        const boxH = 22 + Inimigos.filaRespawn.length * 16;
-        const bx = canvas.width - boxW - 16;
-        ctx.fillStyle = "rgba(18, 15, 12, 0.84)";
-        ctx.fillRect(bx, 16, boxW, boxH);
-        ctx.fillStyle = "#ffcf70";
-        ctx.font = "600 11px system-ui, sans-serif";
-        ctx.fillText("Renascimento:", bx + 10, 31);
-        Inimigos.filaRespawn.forEach((r, idx) => {
-          const nome = Inimigos.TIPOS[r.tipo]?.nome || r.tipo;
-          ctx.fillStyle = "#e8dcc6";
-          ctx.fillText(`• ${nome}: ${Math.max(0, r.timer).toFixed(1)}s`, bx + 10, 46 + idx * 16);
-        });
-      }
-    }
+    function drawHud() {}
 
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1742,9 +1785,7 @@
         item.render();
       }
 
-      const highestY = Math.max(player.y, ...Inimigos.lista.map(e => e.y));
-      drawCanopiesAbove(highestY);
-
+      drawCanopiesAbove();
       drawParticles();
       drawAtmosphere();
       drawHud();
@@ -1765,15 +1806,6 @@
         ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.stroke();
       }
 
-      if (toastMsg) {
-        ctx.fillStyle = "rgba(18, 15, 12, 0.9)";
-        ctx.fillRect(canvas.width / 2 - 245, 16, 490, 32);
-        ctx.fillStyle = "#ffe29e";
-        ctx.font = "600 13px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(toastMsg, canvas.width / 2, 37);
-      }
-
       ctx.restore();
 
       const info = [];
@@ -1785,6 +1817,10 @@
       }
       statusEl.textContent = info.join(" • ");
     }
+
+    Object.assign(window, {
+      player, prog, SKILLS, useSkill, showToast, updateSkillButtonLabel
+    });
 
     let last = performance.now();
     function loop(now) {
