@@ -26,24 +26,51 @@
     }
     .hud-top { font-size: 12px; opacity: 0.92; text-align: center; }
     #status-msg { color: #ffcf70; font-size: 11px; text-align: center; min-height: 15px; }
+
+    /* Joystick virtual */
+    .joystick-zone {
+      position: absolute; bottom: 14px; left: 16px;
+      width: 118px; height: 118px;
+      border-radius: 50%;
+      background: rgba(24, 19, 14, 0.55);
+      border: 1.5px solid rgba(180, 141, 90, 0.65);
+      pointer-events: auto;
+      touch-action: none;
+      z-index: 6;
+    }
+    .joystick-knob {
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 46px; height: 46px;
+      margin-left: -23px; margin-top: -23px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #d6b07a, #7c5c36);
+      border: 1.5px solid #f3ead8;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      transform: translate(0px, 0px);
+    }
+
     .mobile-controls {
-      position: absolute; bottom: 10px; left: 10px; right: 10px;
+      position: absolute; bottom: 10px; left: 142px; right: 10px;
       display: flex; justify-content: space-between; align-items: flex-end;
       pointer-events: none; z-index: 5;
     }
-    .btn-group { display: flex; gap: 7px; pointer-events: auto; flex-wrap: wrap; max-width: 52%; }
+    .btn-group { display: flex; gap: 6px; pointer-events: auto; flex-wrap: wrap; max-width: 56%; }
     .btn-group.right { justify-content: flex-end; }
     .ctrl-btn {
       background: rgba(32, 25, 18, 0.92); color: #f3ead8;
       border: 1.5px solid #9c7a50; border-radius: 10px;
-      padding: 9px 12px; font-size: 12px; font-weight: 600;
+      padding: 8px 11px; font-size: 12px; font-weight: 600;
       touch-action: none; cursor: pointer;
     }
     .ctrl-btn:active, .ctrl-btn.active { background: rgba(140, 109, 70, 0.95); }
     .ctrl-btn.interact { border-color: #e0b458; color: #ffe29e; }
     .ctrl-btn.skill { border-color: #7cc4fa; color: #bfe5ff; }
+    .ctrl-btn.cycle { border-color: #b79ced; color: #e4d8ff; }
+
     #dialog {
-      position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%);
+      position: absolute; bottom: 72px; left: 50%; transform: translateX(-50%);
       display: none; width: min(92%, 680px);
       background: rgba(24, 19, 14, 0.97); border: 1.5px solid #b48d5a; border-radius: 8px;
       padding: 12px 14px; line-height: 1.45; font-size: 14px; z-index: 10;
@@ -64,7 +91,7 @@
   </style>
 </head>
 <body>
-  <div class="hud-top">Toque para andar • Botões ou WASD / Shift / E / Espaço / Q (Habilidade) • G = debug</div>
+  <div class="hud-top">Joystick p/ andar • Toque nos pontos p/ inspecionar • WASD / Shift / E / Espaço / Q / 1-3 • G = debug</div>
   <div id="status-msg"></div>
 
   <div class="game-wrap">
@@ -78,11 +105,16 @@
       <button id="dialog-close">Fechar</button>
     </div>
 
+    <div class="joystick-zone" id="joystick-zone" aria-label="Joystick de movimento">
+      <div class="joystick-knob" id="joystick-knob"></div>
+    </div>
+
     <div class="mobile-controls">
       <div class="btn-group">
         <button class="ctrl-btn" id="btn-run" type="button">Correr: OFF</button>
         <button class="ctrl-btn" id="btn-crouch" type="button">Agachar</button>
-        <button class="ctrl-btn skill" id="btn-skill" type="button">Hab: --</button>
+        <button class="ctrl-btn cycle" id="btn-cycle-skill" type="button">Trocar Hab</button>
+        <button class="ctrl-btn skill" id="btn-skill" type="button">Usar Hab</button>
       </div>
       <div class="btn-group right">
         <button class="ctrl-btn interact" id="btn-interact" type="button">Interagir</button>
@@ -97,39 +129,39 @@
       const ATLAS = {
         serpente: {
           anim: {
-            idle:  { f: [[20,12,131,151],[161,17,116,147],[287,14,108,145],[401,18,107,141],[518,17,108,141],[640,20,146,135]], fps: 4.5, loop: true },
-            atk:   { f: [[13,179,107,117],[120,188,139,108],[259,177,187,113],[446,175,144,113],[590,176,194,114]], fps: 7, loop: false },
-            move:  { f: [[13,296,181,138],[194,307,179,122],[373,303,169,125],[549,305,239,122]], fps: 5, loop: true },
-            morte: { f: [[12,432,152,84],[167,442,121,74],[295,452,216,64],[517,470,146,46],[667,472,119,43]], fps: 5.5, loop: false }
+            idle:  { f: [[20,12,131,151],[161,17,116,147],[287,14,108,145],[401,18,107,141],[518,17,108,141],[640,20,146,135]], fps: 3.0, loop: true },
+            atk:   { f: [[13,179,107,117],[120,188,139,108],[259,177,187,113],[446,175,144,113],[590,176,194,114]], fps: 5.0, loop: false },
+            move:  { f: [[13,296,181,138],[194,307,179,122],[373,303,169,125],[549,305,239,122]], fps: 3.5, loop: true },
+            morte: { f: [[12,432,152,84],[167,442,121,74],[295,452,216,64],[517,470,146,46],[667,472,119,43]], fps: 4.0, loop: false }
           },
           olha: -1, refH: 143
         },
         jacare: {
           anim: {
-            idle:  { f: [[12,524,153,188],[165,524,135,185],[300,547,138,163],[438,543,127,166],[565,549,167,158]], fps: 4, loop: true },
-            atk:   { f: [[11,712,151,157],[162,713,138,157],[300,714,138,156],[438,716,137,154],[575,716,226,154]], fps: 6.5, loop: false },
-            move:  { f: [[12,524,153,188],[165,524,135,185],[300,547,138,163],[438,543,127,166],[565,549,167,158]], fps: 4.5, loop: true },
-            esp:   { f: [[10,875,155,134],[165,870,150,138],[315,870,125,138],[440,870,167,138]], fps: 5.5, loop: false },
-            morte: { f: [[607,870,191,136]], fps: 3.5, loop: false }
+            idle:  { f: [[12,524,153,188],[165,524,135,185],[300,547,138,163],[438,543,127,166],[565,549,167,158]], fps: 2.5, loop: true },
+            atk:   { f: [[11,712,151,157],[162,713,138,157],[300,714,138,156],[438,716,137,154],[575,716,226,154]], fps: 4.5, loop: false },
+            move:  { f: [[12,524,153,188],[165,524,135,185],[300,547,138,163],[438,543,127,166],[565,549,167,158]], fps: 3.0, loop: true },
+            esp:   { f: [[10,875,155,134],[165,870,150,138],[315,870,125,138],[440,870,167,138]], fps: 4.0, loop: false },
+            morte: { f: [[607,870,191,136]], fps: 3.0, loop: false }
           },
           olha: 1, refH: 166
         },
         cavaleiro: {
           anim: {
-            idle:  { f: [[826,9,149,159],[985,9,140,162]], fps: 4, loop: true },
-            move:  { f: [[812,175,144,152],[958,175,146,152],[1115,175,150,152],[1268,184,110,143],[1378,175,137,150]], fps: 6.5, loop: true },
-            atk:   { f: [[803,335,151,146],[960,335,141,146],[1104,336,144,142],[1248,342,171,135],[1419,333,111,149]], fps: 7.5, loop: false },
-            morte: { f: [[810,497,123,95],[947,496,125,98],[1100,513,140,72],[1247,519,134,73],[1389,531,137,65]], fps: 5.5, loop: false }
+            idle:  { f: [[826,9,149,159],[985,9,140,162]], fps: 2.5, loop: true },
+            move:  { f: [[812,175,144,152],[958,175,146,152],[1115,175,150,152],[1268,184,110,143],[1378,175,137,150]], fps: 4.5, loop: true },
+            atk:   { f: [[803,335,151,146],[960,335,141,146],[1104,336,144,142],[1248,342,171,135],[1419,333,111,149]], fps: 5.5, loop: false },
+            morte: { f: [[810,497,123,95],[947,496,125,98],[1100,513,140,72],[1247,519,134,73],[1389,531,137,65]], fps: 4.0, loop: false }
           },
           olha: 1, refH: 160
         },
         saci: {
           anim: {
-            idle:  { f: [[815,626,104,124],[932,634,90,118],[1022,625,118,126]], fps: 4, loop: true },
-            move:  { f: [[815,626,104,124],[932,634,90,118],[1022,625,118,126],[1163,625,96,122],[1274,629,117,121],[1405,627,120,133]], fps: 6, loop: true },
-            atk:   { f: [[800,776,139,123],[948,771,121,137],[1077,774,163,134],[1249,767,150,141],[1407,789,119,118]], fps: 7.5, loop: false },
-            esp:   { f: [[815,916,166,98],[981,908,126,105],[1110,908,121,105]], fps: 6, loop: false },
-            morte: { f: [[1245,908,126,102],[1384,938,126,68]], fps: 4.5, loop: false }
+            idle:  { f: [[815,626,104,124],[932,634,90,118],[1022,625,118,126]], fps: 2.8, loop: true },
+            move:  { f: [[815,626,104,124],[932,634,90,118],[1022,625,118,126],[1163,625,96,122],[1274,629,117,121],[1405,627,120,133]], fps: 4.0, loop: true },
+            atk:   { f: [[800,776,139,123],[948,771,121,137],[1077,774,163,134],[1249,767,150,141],[1407,789,119,118]], fps: 5.5, loop: false },
+            esp:   { f: [[815,916,166,98],[981,908,126,105],[1110,908,121,105]], fps: 4.5, loop: false },
+            morte: { f: [[1245,908,126,102],[1384,938,126,68]], fps: 3.5, loop: false }
           },
           olha: 1, refH: 124
         }
@@ -139,12 +171,11 @@
       IMG.crossOrigin = "anonymous";
       IMG.src = "criaturas.png";
 
-      // Velocidades ajustadas para ritmo calmo e legível
       const TIPOS = {
-        boitata:   { sheet: "serpente",  nome: "Boitatá",     hp: 60, vel: 42, alc: 92,  dano: 7,  cd: 2.1, altura: 90,  hit: 2, ronda: 140, frag: 3, respawn: 11 },
-        jacare:    { sheet: "jacare",    nome: "Jacaré-xamã", hp: 50, vel: 28, alc: 185, dano: 6,  cd: 2.6, altura: 100, hit: 4, ronda: 105, frag: 3, respawn: 13 },
-        cavaleiro: { sheet: "cavaleiro", nome: "Cavaleiro",    hp: 80, vel: 68, alc: 78,  dano: 9,  cd: 2.2, altura: 100, hit: 3, ronda: 150, frag: 4, respawn: 14 },
-        saci:      { sheet: "saci",      nome: "Saci",         hp: 35, vel: 78, alc: 64,  dano: 5,  cd: 1.7, altura: 70,  hit: 1, ronda: 160, frag: 2, respawn: 10 }
+        boitata:   { sheet: "serpente",  nome: "Boitatá",     hp: 60, vel: 42, alc: 92,  dano: 7,  cd: 2.1, altura: 90,  hit: 2, ronda: 145, frag: 3, respawn: 11 },
+        jacare:    { sheet: "jacare",    nome: "Jacaré-xamã", hp: 50, vel: 28, alc: 185, dano: 6,  cd: 2.6, altura: 100, hit: 4, ronda: 110, frag: 3, respawn: 13 },
+        cavaleiro: { sheet: "cavaleiro", nome: "Cavaleiro",    hp: 80, vel: 68, alc: 78,  dano: 9,  cd: 2.2, altura: 100, hit: 3, ronda: 155, frag: 4, respawn: 14 },
+        saci:      { sheet: "saci",      nome: "Saci",         hp: 35, vel: 78, alc: 64,  dano: 5,  cd: 1.7, altura: 70,  hit: 1, ronda: 165, frag: 2, respawn: 10 }
       };
 
       const lista = [];
@@ -157,10 +188,10 @@
       }
 
       function pickPatrolTarget(e, colide) {
-        const radius = e.t.ronda || 130;
+        const radius = e.t.ronda || 135;
         for (let tentativa = 0; tentativa < 8; tentativa++) {
           const ang = Math.random() * Math.PI * 2;
-          const dist = 40 + Math.random() * (radius - 40);
+          const dist = 42 + Math.random() * (radius - 42);
           const tx = Math.max(45, Math.min(1235, e.homeX + Math.cos(ang) * dist));
           const ty = Math.max(55, Math.min(675, e.homeY + Math.sin(ang) * dist));
           if (!colide || !colide(tx, ty)) return { x: tx, y: ty };
@@ -180,7 +211,7 @@
           vx: 0, vy: 0,
           hp: maxHp, max: maxHp,
           st: "idle", fi: 0, tm: 0, cd: 0,
-          acertou: false, face: 1, fade: 1, spawnFlash: 0.6
+          acertou: false, face: 1, fade: 1, spawnFlash: 0.65
         };
         lista.push(e);
         return e;
@@ -223,7 +254,6 @@
       }
 
       function update(dt, p, colide, nivelJogador = 1) {
-        // Processa fila de renascimento
         for (let r = filaRespawn.length - 1; r >= 0; r--) {
           const item = filaRespawn[r];
           item.timer -= dt;
@@ -244,7 +274,7 @@
           e.tm += dt;
 
           const ivl = 1 / an.fps;
-          while (e.tm >= ivl) {
+          if (e.tm >= ivl) {
             e.tm -= ivl;
             e.fi++;
             if (e.fi >= an.f.length) {
@@ -253,7 +283,7 @@
               } else {
                 e.fi = an.f.length - 1;
                 if (e.st === "atk" || e.st === "esp") {
-                  e.holdIdle = 0.55;
+                  e.holdIdle = 0.65;
                   troca(e, "idle");
                 }
               }
@@ -451,8 +481,12 @@
     const dialogPreviewEl = document.getElementById("dialog-preview");
     const previewCtx = dialogPreviewEl.getContext("2d");
 
+    const joyZone = document.getElementById("joystick-zone");
+    const joyKnob = document.getElementById("joystick-knob");
+
     const btnRun = document.getElementById("btn-run");
     const btnCrouch = document.getElementById("btn-crouch");
+    const btnCycleSkill = document.getElementById("btn-cycle-skill");
     const btnSkill = document.getElementById("btn-skill");
     const btnInteract = document.getElementById("btn-interact");
     const btnAttack = document.getElementById("btn-attack");
@@ -476,7 +510,66 @@
     let screenShake = 0;
     let worldTime = 0;
 
-    // Sistema de Fragmentos, Nível e Habilidades
+    // Estado do joystick analógico
+    const joy = { active: false, pointerId: null, x: 0, y: 0, maxRadius: 38 };
+
+    function setJoystickKnob(nx, ny) {
+      joy.x = nx;
+      joy.y = ny;
+      joyKnob.style.transform = `translate(${nx * joy.maxRadius}px, ${ny * joy.maxRadius}px)`;
+    }
+
+    function resetJoystick() {
+      joy.active = false;
+      joy.pointerId = null;
+      setJoystickKnob(0, 0);
+    }
+
+    function updateJoystickFromClient(clientX, clientY) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = (clientX - cx) / joy.maxRadius;
+      let dy = (clientY - cy) / joy.maxRadius;
+      const mag = Math.hypot(dx, dy);
+      if (mag > 1) {
+        dx /= mag;
+        dy /= mag;
+      }
+      if (mag < 0.14) {
+        setJoystickKnob(0, 0);
+      } else {
+        setJoystickKnob(dx, dy);
+      }
+    }
+
+    joyZone.addEventListener("pointerdown", (e) => {
+      if (activeDialog || dead) return;
+      e.preventDefault();
+      e.stopPropagation();
+      joy.active = true;
+      joy.pointerId = e.pointerId;
+      player.target = null;
+      player.pendingSpot = null;
+      joyZone.setPointerCapture(e.pointerId);
+      updateJoystickFromClient(e.clientX, e.clientY);
+    });
+
+    joyZone.addEventListener("pointermove", (e) => {
+      if (!joy.active || e.pointerId !== joy.pointerId) return;
+      e.preventDefault();
+      updateJoystickFromClient(e.clientX, e.clientY);
+    });
+
+    const endJoy = (e) => {
+      if (joy.active && (!e || e.pointerId === joy.pointerId)) {
+        resetJoystick();
+      }
+    };
+    joyZone.addEventListener("pointerup", endJoy);
+    joyZone.addEventListener("pointercancel", endJoy);
+
+    // Fragmentos, Nível e Habilidades
     const fragments = [];
     const prog = {
       level: 1,
@@ -486,7 +579,7 @@
       skillCd: 0,
       skillMaxCd: 4.5,
       selectedSkill: 0,
-      unlocked: ["corte"], // "corte" (nv 1), "pulso" (nv 2), "passo" (nv 3)
+      unlocked: ["corte"],
       bonusAtk: 0
     };
 
@@ -500,14 +593,23 @@
       const sk = SKILLS[prog.selectedSkill] || SKILLS[0];
       const ready = prog.unlocked.includes(sk.id);
       if (!ready) {
-        btnSkill.textContent = `Hab: Lv.${sk.minLv}`;
+        btnSkill.textContent = `Hab Lv.${sk.minLv}`;
         btnSkill.style.opacity = "0.65";
         return;
       }
       btnSkill.style.opacity = "1";
       btnSkill.textContent = prog.skillCd > 0
-        ? `${sk.nome.split(" ")[0]} (${prog.skillCd.toFixed(1)}s)`
+        ? `${sk.nome.split(" ")[0]} ${prog.skillCd.toFixed(1)}s`
         : `${sk.nome.split(" ")[0]} [Q]`;
+    }
+
+    function cycleSkill() {
+      const nextIdx = (prog.selectedSkill + 1) % SKILLS.length;
+      prog.selectedSkill = nextIdx;
+      const sk = SKILLS[nextIdx];
+      updateSkillButtonLabel();
+      const statusTxt = prog.unlocked.includes(sk.id) ? "Pronta" : `Bloqueada (Nv.${sk.minLv})`;
+      showToast(`${sk.nome} — ${statusTxt}`, 1.5);
     }
 
     function showToast(msg, seconds = 2.2) {
@@ -526,11 +628,26 @@
     frontBg.onload = () => { frontLoaded = true; };
     frontBg.src = encodeURI(FRONT_MAP_FILE);
 
-    // Marcadores de trilha/santuário no mapa para dar mais leitura visual do terreno
+    // Camadas vivas sobre o mapa (tochas/braseiros, arbustos balançando e zonas iluminadas)
+    const braziers = [
+      { x: 265, y: 270 },
+      { x: 645, y: 420 },
+      { x: 965, y: 255 },
+      { x: 970, y: 615 }
+    ];
+
+    const bushes = [
+      { x: 185, y: 315, r: 16, sway: 0.4 },
+      { x: 565, y: 295, r: 18, sway: 1.2 },
+      { x: 895, y: 185, r: 17, sway: 2.1 },
+      { x: 525, y: 640, r: 19, sway: 2.8 },
+      { x: 1120, y: 465, r: 16, sway: 3.5 }
+    ];
+
     const landmarks = [
-      { x: 615, y: 575, r: 44, color: "rgba(214, 168, 96, 0.14)", label: "Marco Inicial" },
-      { x: 750, y: 425, r: 62, color: "rgba(116, 178, 122, 0.14)", label: "Raízes Antigas" },
-      { x: 1030, y: 330, r: 70, color: "rgba(235, 120, 62, 0.14)", label: "Brasas" }
+      { x: 615, y: 575, r: 52, color: "rgba(214, 168, 96, 0.16)" },
+      { x: 750, y: 425, r: 72, color: "rgba(116, 178, 122, 0.16)" },
+      { x: 1030, y: 330, r: 80, color: "rgba(235, 120, 62, 0.16)" }
     ];
 
     const canopyOverlays = [
@@ -539,14 +656,14 @@
       { x: 960, y: 30,  w: 230, h: 85,  cutoffY: 115 }
     ];
 
-    const particles = Array.from({ length: 36 }, (_, idx) => ({
+    const particles = Array.from({ length: 38 }, (_, idx) => ({
       x: Math.random() * 1280,
       y: Math.random() * 720,
       vx: -9 - Math.random() * 14,
       vy: -5 + Math.random() * 10,
       r: 1.5 + Math.random() * 2.5,
-      alpha: 0.22 + Math.random() * 0.4,
-      kind: idx % 5 === 0 ? "ember" : (idx % 2 === 0 ? "leaf" : "dust"),
+      alpha: 0.24 + Math.random() * 0.42,
+      kind: idx % 4 === 0 ? "ember" : (idx % 2 === 0 ? "leaf" : "dust"),
       phase: Math.random() * Math.PI * 2
     }));
 
@@ -658,7 +775,6 @@
 
     function useSkill() {
       if (activeDialog || dead) return;
-      // Se a habilidade selecionada ainda não foi desbloqueada, alterna para a última desbloqueada
       let sk = SKILLS[prog.selectedSkill] || SKILLS[0];
       if (!prog.unlocked.includes(sk.id)) {
         const lastId = prog.unlocked[prog.unlocked.length - 1];
@@ -847,14 +963,13 @@
     rawSheet.src = encodeURI(SPRITE_FILE);
 
     const animConfig = {
-      idle:   { row: 0, fps: 5,  loop: true },
-      walk:   { row: 1, fps: 7,  loop: true },
+      idle:   { row: 0, fps: 5,   loop: true },
+      walk:   { row: 1, fps: 7,   loop: true },
       run:    { row: 2, fps: 9.5, loop: true },
-      crouch: { row: 3, fps: 7,  loop: false },
-      attack: { row: 5, fps: 10, loop: false }
+      crouch: { row: 3, fps: 7,   loop: false },
+      attack: { row: 5, fps: 10,  loop: false }
     };
 
-    // Velocidades reduzidas para evitar sensação acelerada
     const player = {
       x: 615, y: 575, r: 14,
       walkSpeed: 118, runSpeed: 185,
@@ -877,10 +992,10 @@
     ];
 
     const hotspots = [
-      { nome: "Ruína com telhado", x: 310, y: 265, radius: 55, viewBox: [0.05, 0.15, 0.35, 0.45], msg: "As paredes de taipa e pedra guardam marcas antigas. Há uma passagem entre os escombros." },
-      { nome: "Grande árvore central", x: 750, y: 425, radius: 65, viewBox: [0.35, 0.2, 0.4, 0.5], msg: "As raízes profundas se espalham pela terra batida no centro das trilhas." },
-      { nome: "Portão e roda de carroça", x: 430, y: 575, radius: 55, viewBox: [0.2, 0.5, 0.35, 0.45], msg: "O portão de madeira encosta no muro de pedra ao lado de uma roda antiga." },
-      { nome: "Muros em ruínas", x: 1030, y: 615, radius: 60, viewBox: [0.6, 0.5, 0.38, 0.48], msg: "Restos de vigas e pedras soltas indicam uma antiga construção ali." }
+      { nome: "Ruína com telhado", x: 310, y: 265, radius: 55, viewBox: [0.05, 0.15, 0.35, 0.45], visited: false, msg: "As paredes de taipa e pedra guardam marcas antigas. Há uma passagem entre os escombros." },
+      { nome: "Grande árvore central", x: 750, y: 425, radius: 65, viewBox: [0.35, 0.2, 0.4, 0.5], visited: false, msg: "As raízes profundas se espalham pela terra batida no centro das trilhas." },
+      { nome: "Portão e roda de carroça", x: 430, y: 575, radius: 55, viewBox: [0.2, 0.5, 0.35, 0.45], visited: false, msg: "O portão de madeira encosta no muro de pedra ao lado de uma roda antiga." },
+      { nome: "Muros em ruínas", x: 1030, y: 615, radius: 60, viewBox: [0.6, 0.5, 0.38, 0.48], visited: false, msg: "Restos de vigas e pedras soltas indicam uma antiga construção ali." }
     ];
 
     const TOTAL_INIMIGOS = 4;
@@ -899,6 +1014,8 @@
       hurtFlash = 0;
       screenShake = 0;
       fragments.length = 0;
+      hotspots.forEach(h => { h.visited = false; });
+      resetJoystick();
       prog.level = 1;
       prog.xp = 0;
       prog.xpNext = 8;
@@ -1000,6 +1117,11 @@
     window.addEventListener("pointerup", releaseCrouch);
     window.addEventListener("pointercancel", releaseCrouch);
 
+    btnCycleSkill.addEventListener("click", (e) => {
+      e.stopPropagation();
+      cycleSkill();
+    });
+
     btnSkill.addEventListener("click", (e) => {
       e.stopPropagation();
       useSkill();
@@ -1045,7 +1167,7 @@
     });
 
     window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
-    window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+    window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; resetJoystick(); });
 
     dialogCloseEl.addEventListener("click", closeDialog);
 
@@ -1072,6 +1194,11 @@
 
     function openDialog(text, spot = null) {
       activeDialog = true;
+      resetJoystick();
+      if (spot && !spot.visited) {
+        spot.visited = true;
+        spawnFragments(spot.x, spot.y, 1);
+      }
       player.target = null;
       player.pendingSpot = null;
       player.vx = 0;
@@ -1110,13 +1237,13 @@
     }
 
     canvas.addEventListener("pointerdown", (e) => {
-      if (activeDialog || dead) return;
+      if (activeDialog || dead || joy.active) return;
       const pt = getCanvasCoords(e.clientX, e.clientY);
 
-      const clickedSpot = hotspots.find(h => Math.hypot(pt.x - h.x, pt.y - h.y) <= h.radius + 15);
+      const clickedSpot = hotspots.find(h => Math.hypot(pt.x - h.x, pt.y - h.y) <= h.radius + 18);
       if (clickedSpot) {
         const distToPlayer = Math.hypot(player.x - clickedSpot.x, player.y - clickedSpot.y);
-        if (distToPlayer <= 130) {
+        if (distToPlayer <= 135) {
           openDialog(`${clickedSpot.nome}: ${clickedSpot.msg}`, clickedSpot);
         } else {
           player.pendingSpot = clickedSpot;
@@ -1132,7 +1259,7 @@
     });
 
     function checkNearbyHotspot(notifyIfNone = false) {
-      const near = hotspots.find(h => Math.hypot(player.x - h.x, player.y - h.y) <= 130);
+      const near = hotspots.find(h => Math.hypot(player.x - h.x, player.y - h.y) <= 135);
       if (near) openDialog(`${near.nome}: ${near.msg}`, near);
       else if (notifyIfNone) showToast("Aproxime-se de um ponto amarelo para interagir");
     }
@@ -1233,18 +1360,26 @@
       if (keys["arrowup"] || keys["w"]) vy -= 1;
       if (keys["arrowdown"] || keys["s"]) vy += 1;
 
+      const hasJoyInput = joy.active && (Math.abs(joy.x) > 0.05 || Math.abs(joy.y) > 0.05);
+      if (hasJoyInput) {
+        vx = joy.x;
+        vy = joy.y;
+      }
+
       const isRunning = Boolean(keys["shift"]) || runToggle;
       const isCrouching = Boolean(keys["c"] || keys["control"]) || crouchHold;
 
       if (vx !== 0 || vy !== 0) {
         player.target = null;
         player.pendingSpot = null;
-        if (vx < 0) player.facing = -1;
-        if (vx > 0) player.facing = 1;
+        if (vx < -0.08) player.facing = -1;
+        if (vx > 0.08) player.facing = 1;
 
-        const len = Math.hypot(vx, vy);
-        const speed = isRunning ? player.runSpeed : player.walkSpeed;
-        const moved = moveSmooth((vx / len) * speed, (vy / len) * speed, dt);
+        const len = Math.min(1, Math.hypot(vx, vy));
+        const ux = vx / (Math.hypot(vx, vy) || 1);
+        const uy = vy / (Math.hypot(vx, vy) || 1);
+        const speed = (isRunning ? player.runSpeed : player.walkSpeed) * (hasJoyInput ? Math.max(0.45, len) : 1);
+        const moved = moveSmooth(ux * speed, uy * speed, dt);
         setState(isRunning ? "run" : "walk");
         if (moved && isRunning && player.dustCd <= 0) {
           player.dustCd = 0.2;
@@ -1255,7 +1390,7 @@
         const dy = player.target.y - player.y;
         const dist = Math.hypot(dx, dy);
 
-        if (player.pendingSpot && Math.hypot(player.x - player.pendingSpot.x, player.y - player.pendingSpot.y) <= 125) {
+        if (player.pendingSpot && Math.hypot(player.x - player.pendingSpot.x, player.y - player.pendingSpot.y) <= 130) {
           const s = player.pendingSpot;
           player.pendingSpot = null;
           openDialog(`${s.nome}: ${s.msg}`, s);
@@ -1339,8 +1474,8 @@
       ctx.restore();
     }
 
-    function drawTerrainDetails() {
-      // Zonas de ambientação e iluminação suave no chão para diferenciar o mapa
+    function drawWorldProps() {
+      // Zonas de luz suaves
       for (const lm of landmarks) {
         const pulse = 1 + Math.sin(worldTime * 2.2 + lm.x * 0.01) * 0.08;
         const grad = ctx.createRadialGradient(lm.x, lm.y, 4, lm.x, lm.y, lm.r * pulse);
@@ -1349,6 +1484,56 @@
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(lm.x, lm.y, lm.r * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Arbustos balançando
+      for (const b of bushes) {
+        const ox = Math.sin(worldTime * 2.1 + b.sway) * 2.5;
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(b.x, b.y + 5, b.r * 0.9, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#3f592c";
+        ctx.beginPath();
+        ctx.arc(b.x + ox, b.y - 2, b.r * 0.78, 0, Math.PI * 2);
+        ctx.arc(b.x + ox - 7, b.y + 1, b.r * 0.58, 0, Math.PI * 2);
+        ctx.arc(b.x + ox + 7, b.y + 1, b.r * 0.58, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Braseiros / tochas animadas no cenário
+      for (let idx = 0; idx < braziers.length; idx++) {
+        const br = braziers[idx];
+        const flicker = Math.sin(worldTime * 9 + idx * 1.7) * 2.2;
+        const glow = ctx.createRadialGradient(br.x, br.y - 6, 2, br.x, br.y - 6, 46 + flicker);
+        glow.addColorStop(0, "rgba(255, 178, 72, 0.34)");
+        glow.addColorStop(1, "rgba(255, 110, 30, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(br.x, br.y - 6, 46 + flicker, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pedra/base do braseiro
+        ctx.fillStyle = "#4a3f35";
+        ctx.beginPath();
+        ctx.ellipse(br.x, br.y + 2, 11, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Chama
+        ctx.fillStyle = "#ff8826";
+        ctx.beginPath();
+        ctx.moveTo(br.x - 5, br.y + 1);
+        ctx.quadraticCurveTo(br.x, br.y - 13 - flicker, br.x + 5, br.y + 1);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffe07d";
+        ctx.beginPath();
+        ctx.moveTo(br.x - 2.5, br.y + 1);
+        ctx.quadraticCurveTo(br.x, br.y - 7 - flicker * 0.6, br.x + 2.5, br.y + 1);
         ctx.fill();
       }
     }
@@ -1372,21 +1557,19 @@
 
     function drawHud() {
       ctx.fillStyle = "rgba(18, 15, 12, 0.86)";
-      ctx.fillRect(16, 16, 256, 72);
+      ctx.fillRect(16, 16, 266, 74);
       ctx.strokeStyle = "rgba(156, 122, 80, 0.45)";
-      ctx.strokeRect(16, 16, 256, 72);
+      ctx.strokeRect(16, 16, 266, 74);
 
-      // HP
       ctx.fillStyle = "#3a2a1e";
-      ctx.fillRect(24, 24, 240, 9);
+      ctx.fillRect(24, 24, 250, 9);
       ctx.fillStyle = player.hp > 30 ? "#6fbf73" : "#e05347";
-      ctx.fillRect(24, 24, 240 * Math.max(0, player.hp / player.maxHp), 9);
+      ctx.fillRect(24, 24, 250 * Math.max(0, player.hp / player.maxHp), 9);
 
-      // Barra de Fragmentos / XP para próximo nível
       ctx.fillStyle = "#1e2c38";
-      ctx.fillRect(24, 38, 240, 7);
+      ctx.fillRect(24, 38, 250, 7);
       ctx.fillStyle = "#7cc4fa";
-      ctx.fillRect(24, 38, 240 * Math.max(0, Math.min(1, prog.xp / prog.xpNext)), 7);
+      ctx.fillRect(24, 38, 250 * Math.max(0, Math.min(1, prog.xp / prog.xpNext)), 7);
 
       ctx.fillStyle = "#f3ead8";
       ctx.font = "600 11px system-ui, sans-serif";
@@ -1395,9 +1578,8 @@
 
       const sk = SKILLS[prog.selectedSkill] || SKILLS[0];
       ctx.fillStyle = "#bfe5ff";
-      ctx.fillText(`Hab: ${sk.nome} (+${prog.bonusAtk} ATK)`, 24, 77);
+      ctx.fillText(`Hab: ${sk.nome} (+${prog.bonusAtk} ATK)`, 24, 78);
 
-      // Fila de renascimento no canto superior direito
       if (Inimigos.filaRespawn.length > 0) {
         const boxW = 220;
         const boxH = 22 + Inimigos.filaRespawn.length * 16;
@@ -1432,7 +1614,7 @@
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
 
-      drawTerrainDetails();
+      drawWorldProps();
 
       if (player.target) {
         ctx.beginPath();
@@ -1444,12 +1626,14 @@
 
       let hasNearSpot = false;
       for (const h of hotspots) {
-        const near = Math.hypot(player.x - h.x, player.y - h.y) <= 130;
+        const near = Math.hypot(player.x - h.x, player.y - h.y) <= 135;
         if (near) hasNearSpot = true;
         const pulse = near ? (Math.sin(worldTime * 5) * 2.5) : 0;
         ctx.beginPath();
         ctx.arc(h.x, h.y, (near ? 13 : 8) + pulse, 0, Math.PI * 2);
-        ctx.fillStyle = near ? "rgba(255, 210, 110, 0.95)" : "rgba(255, 210, 110, 0.5)";
+        ctx.fillStyle = h.visited
+          ? (near ? "rgba(140, 215, 160, 0.95)" : "rgba(140, 215, 160, 0.55)")
+          : (near ? "rgba(255, 210, 110, 0.95)" : "rgba(255, 210, 110, 0.5)");
         ctx.fill();
         ctx.lineWidth = 2;
         ctx.strokeStyle = "#2b1d0e";
@@ -1486,7 +1670,7 @@
         ctx.strokeStyle = "rgba(255,0,0,0.8)";
         obstacles.forEach(o => ctx.strokeRect(o.x, o.y, o.w, o.h));
         ctx.strokeStyle = "rgba(0,255,255,0.8)";
-        hotspots.forEach(h => { ctx.beginPath(); ctx.arc(h.x, h.y, 130, 0, Math.PI * 2); ctx.stroke(); });
+        hotspots.forEach(h => { ctx.beginPath(); ctx.arc(h.x, h.y, 135, 0, Math.PI * 2); ctx.stroke(); });
         ctx.strokeStyle = "rgba(120,255,120,0.8)";
         canopyOverlays.forEach(c => ctx.strokeRect(c.x, c.y, c.w, c.h));
         ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.stroke();
