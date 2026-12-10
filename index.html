@@ -1,49 +1,951 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>O Peso das Promessas — Capítulo 1</title>
-<style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#100f0e;color:#f1e6d1;font-family:Georgia,serif}#wrap{position:relative;width:100%;height:100%;max-width:1400px;max-height:820px;margin:auto;background:#171512;overflow:hidden}canvas{width:100%;height:100%;display:block;touch-action:none}#hud{position:absolute;top:12px;left:12px;min-width:205px;padding:10px 12px;background:#17130fdc;border:1px solid #9d8056;border-left:4px solid #c7a76c;border-radius:7px;font-size:13px;pointer-events:none;text-shadow:1px 2px 3px #000}#hud strong{font-size:15px;color:#e5c98d}#hpbar{height:7px;background:#49332e;margin-top:7px;border-radius:5px;overflow:hidden}#hpfill{height:100%;width:100%;background:#b94c42;transition:width .2s}#objective{position:absolute;top:12px;right:12px;max-width:260px;padding:9px 12px;background:#17130fdc;border:1px solid #9d8056;border-radius:7px;font-size:12px;text-align:right}#hint{position:absolute;left:50%;bottom:102px;transform:translateX(-50%);background:#17130fe8;border:1px solid #c6a66b;border-radius:20px;padding:7px 13px;font-size:13px;white-space:nowrap;display:none}#dialog{display:none;position:absolute;left:3%;right:3%;bottom:18px;min-height:150px;padding:16px 20px 22px;background:linear-gradient(120deg,#17130ff5,#2b211af5);border:1px solid #b8955d;border-top:4px solid #b8955d;border-radius:8px;z-index:5;box-shadow:0 0 30px #000}#speaker{color:#e2c17d;font-weight:bold;letter-spacing:1px;margin-bottom:8px;text-transform:uppercase}#line{font-size:16px;line-height:1.45;max-width:900px}#choices{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}#choices button{background:#493822;color:#f8edda;border:1px solid #c4a16b;border-radius:5px;padding:9px 13px;font:14px Georgia;cursor:pointer}#controls{position:absolute;bottom:15px;left:0;right:0;display:flex;justify-content:space-between;padding:0 15px;pointer-events:none}.group{display:flex;gap:9px;pointer-events:auto}.ctrl{width:58px;height:58px;border-radius:15px;border:1px solid #d0b47d;background:#211b16df;color:#fff0d5;font-size:21px;font-weight:bold;touch-action:none;user-select:none}.ctrl.action{background:#623b2d}.ctrl.interact{background:#31505a}.ctrl:active{transform:scale(.94);filter:brightness(1.4)}#toast{position:absolute;top:75px;left:50%;transform:translateX(-50%);background:#211b16ed;border:1px solid #b8955d;padding:9px 15px;border-radius:6px;display:none;text-align:center;font-size:13px;max-width:90%}#book{position:absolute;right:13px;bottom:90px;background:#211b16dd;border:1px solid #b8955d;border-radius:7px;padding:8px 11px;font-size:12px}#overlay{position:absolute;inset:0;background:#100e0deF;display:flex;align-items:center;justify-content:center;z-index:10;padding:20px;text-align:center}#panel{max-width:560px;background:#211a14;border:1px solid #a98959;border-radius:10px;padding:26px;box-shadow:0 15px 60px #000}#panel h1{color:#e2c17d;font-size:clamp(24px,5vw,42px);margin:0 0 8px}#panel p{line-height:1.5;color:#dfd2bd}#panel button{background:#765532;color:#fff1d9;border:1px solid #d3b77d;padding:12px 25px;border-radius:5px;font:bold 16px Georgia;margin-top:10px}
-@media(max-width:650px){#hud{font-size:11px;min-width:165px;padding:7px 9px}#hud strong{font-size:13px}#objective{max-width:150px;font-size:10px;padding:7px} .ctrl{width:52px;height:52px}#line{font-size:14px}#dialog{min-height:165px;padding:12px}#hint{bottom:88px;font-size:11px}}
-</style></head><body><div id="wrap"><canvas id="game"></canvas>
-<div id="hud"><strong>Luiz — Mediador</strong><div id="status">Estrada de Caruaru</div><div style="margin-top:6px">Vida: <span id="hptext">100</span>/100</div><div id="hpbar"><div id="hpfill"></div></div><div style="margin-top:6px">Fragmentos: <span id="frags">0</span>/3</div></div>
-<div id="objective">OBJETIVO<br><b id="objectiveText">Investigue os vestígios na estrada.</b></div><div id="hint">E / INTERAGIR</div><div id="toast"></div><div id="book">📖 Livro-testemunho</div>
-<div id="dialog"><div id="speaker">Luiz</div><div id="line"></div><div id="choices"></div></div>
-<div id="controls"><div class="group"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><div class="group"><button class="ctrl" id="jump">↑</button><button class="ctrl action" id="attack">✦</button><button class="ctrl interact" id="interact">E</button></div></div>
-<div id="overlay"><div id="panel"><h1>O Peso das Promessas</h1><p><b>Capítulo 1 — A estrada e a lembrança</b></p><p>Caruaru, Pernambuco. Uma sequência de relatos antigos voltou a circular. Luiz segue até as proximidades da antiga CADISA para investigar uma presença que parece presa a lembranças que não são suas.</p><p>Controles: A/D ou ←/→ para mover, Espaço para pular, J para atacar e E para interagir. No celular, use os botões na tela.</p><button id="start">Iniciar jornada</button></div></div>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>O Peso das Promessas — Capítulo 1</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #100f0e;
+      color: #f1e6d1;
+      font-family: Georgia, serif;
+      user-select: none;
+    }
+    #wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 1400px;
+      max-height: 820px;
+      margin: auto;
+      background: #171512;
+      overflow: hidden;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+    #hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      min-width: 210px;
+      padding: 10px 12px;
+      background: #17130fe6;
+      border: 1px solid #9d8056;
+      border-left: 4px solid #c7a76c;
+      border-radius: 7px;
+      font-size: 13px;
+      pointer-events: none;
+      text-shadow: 1px 2px 3px #000;
+      z-index: 3;
+    }
+    #hud strong {
+      font-size: 15px;
+      color: #e5c98d;
+    }
+    #hpbar {
+      height: 7px;
+      background: #49332e;
+      margin-top: 7px;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    #hpfill {
+      height: 100%;
+      width: 100%;
+      background: #b94c42;
+      transition: width .2s;
+    }
+    #objective {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      max-width: 270px;
+      padding: 9px 12px;
+      background: #17130fe6;
+      border: 1px solid #9d8056;
+      border-radius: 7px;
+      font-size: 12px;
+      text-align: right;
+      z-index: 3;
+    }
+    #hint {
+      position: absolute;
+      left: 50%;
+      bottom: 106px;
+      transform: translateX(-50%);
+      background: #17130ff0;
+      border: 1px solid #c6a66b;
+      border-radius: 20px;
+      padding: 7px 14px;
+      font-size: 13px;
+      white-space: nowrap;
+      display: none;
+      z-index: 4;
+    }
+    #dialog {
+      display: none;
+      position: absolute;
+      left: 3%;
+      right: 3%;
+      bottom: 18px;
+      min-height: 150px;
+      padding: 16px 20px 22px;
+      background: linear-gradient(120deg, #17130ffa, #2b211afa);
+      border: 1px solid #b8955d;
+      border-top: 4px solid #b8955d;
+      border-radius: 8px;
+      z-index: 6;
+      box-shadow: 0 0 30px #000;
+    }
+    #speaker {
+      color: #e2c17d;
+      font-weight: bold;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    #line {
+      font-size: 16px;
+      line-height: 1.45;
+      max-width: 900px;
+    }
+    #choices {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin-top: 13px;
+    }
+    #choices button {
+      background: #493822;
+      color: #f8edda;
+      border: 1px solid #c4a16b;
+      border-radius: 5px;
+      padding: 9px 13px;
+      font: 14px Georgia;
+      cursor: pointer;
+    }
+    #choices button:hover {
+      background: #61492c;
+    }
+    #controls {
+      position: absolute;
+      bottom: 15px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 15px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .group {
+      display: flex;
+      gap: 9px;
+      pointer-events: auto;
+    }
+    .ctrl {
+      width: 58px;
+      height: 58px;
+      border-radius: 15px;
+      border: 1px solid #d0b47d;
+      background: #211b16e6;
+      color: #fff0d5;
+      font-size: 21px;
+      font-weight: bold;
+      touch-action: none;
+      cursor: pointer;
+    }
+    .ctrl.action { background: #623b2d; }
+    .ctrl.interact { background: #31505a; }
+    .ctrl:active { transform: scale(.94); filter: brightness(1.4); }
+    #toast {
+      position: absolute;
+      top: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #211b16f2;
+      border: 1px solid #b8955d;
+      padding: 9px 15px;
+      border-radius: 6px;
+      display: none;
+      text-align: center;
+      font-size: 13px;
+      max-width: 90%;
+      z-index: 5;
+    }
+    #book {
+      position: absolute;
+      right: 13px;
+      bottom: 90px;
+      background: #211b16e6;
+      border: 1px solid #b8955d;
+      color: #f1e6d1;
+      border-radius: 7px;
+      padding: 8px 12px;
+      font: 12px Georgia;
+      cursor: pointer;
+      z-index: 4;
+    }
+    #book:hover {
+      background: #352a20;
+    }
+    #endBanner {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: #080706b8;
+      z-index: 7;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+    }
+    .end-card {
+      background: #211a14;
+      border: 1px solid #c4a16b;
+      border-radius: 10px;
+      padding: 24px 28px;
+      max-width: 480px;
+      box-shadow: 0 15px 50px #000;
+    }
+    .end-card h2 {
+      color: #f0d89e;
+      margin: 0 0 8px;
+      font-size: 26px;
+    }
+    .end-card p {
+      color: #dfd2bd;
+      line-height: 1.5;
+      margin: 0 0 16px;
+    }
+    .end-card button {
+      background: #765532;
+      color: #fff1d9;
+      border: 1px solid #d3b77d;
+      padding: 10px 20px;
+      border-radius: 5px;
+      font: bold 14px Georgia;
+      cursor: pointer;
+    }
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: #100e0df0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      padding: 20px;
+      text-align: center;
+    }
+    #panel {
+      max-width: 560px;
+      background: #211a14;
+      border: 1px solid #a98959;
+      border-radius: 10px;
+      padding: 26px;
+      box-shadow: 0 15px 60px #000;
+    }
+    #panel h1 {
+      color: #e2c17d;
+      font-size: clamp(24px, 5vw, 42px);
+      margin: 0 0 8px;
+    }
+    #panel p {
+      line-height: 1.5;
+      color: #dfd2bd;
+    }
+    #panel button {
+      background: #765532;
+      color: #fff1d9;
+      border: 1px solid #d3b77d;
+      padding: 12px 25px;
+      border-radius: 5px;
+      font: bold 16px Georgia;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+    @media (max-width: 650px) {
+      #hud { font-size: 11px; min-width: 165px; padding: 7px 9px; }
+      #hud strong { font-size: 13px; }
+      #objective { max-width: 150px; font-size: 10px; padding: 7px; }
+      .ctrl { width: 52px; height: 52px; }
+      #line { font-size: 14px; }
+      #dialog { min-height: 165px; padding: 12px; }
+      #hint { bottom: 88px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <strong>Luiz — Mediador</strong>
+    <div id="status">Estrada de Caruaru</div>
+    <div style="margin-top:6px">Vida: <span id="hptext">100</span>/100</div>
+    <div id="hpbar"><div id="hpfill"></div></div>
+    <div style="margin-top:6px">Fragmentos: <span id="frags">0</span>/3</div>
+  </div>
+
+  <div id="objective">
+    OBJETIVO<br>
+    <b id="objectiveText">Investigue os vestígios na estrada.</b>
+  </div>
+
+  <div id="hint">E / INTERAGIR</div>
+  <div id="toast"></div>
+  <button id="book" type="button">📖 Livro-testemunho</button>
+
+  <div id="dialog">
+    <div id="speaker">Luiz</div>
+    <div id="line"></div>
+    <div id="choices"></div>
+  </div>
+
+  <div id="endBanner">
+    <div class="end-card">
+      <h2>FIM DO CAPÍTULO 1</h2>
+      <p>A história da Galega está apenas começando. Nem toda criatura perdida precisa ser vencida; algumas precisam apenas ser escutadas.</p>
+      <button id="restartBtn" type="button">Recomeçar Capítulo 1</button>
+    </div>
+  </div>
+
+  <div id="controls">
+    <div class="group">
+      <button class="ctrl" id="left" type="button" aria-label="Mover para esquerda">◀</button>
+      <button class="ctrl" id="right" type="button" aria-label="Mover para direita">▶</button>
+    </div>
+    <div class="group">
+      <button class="ctrl" id="jump" type="button" aria-label="Pular">↑</button>
+      <button class="ctrl action" id="attack" type="button" aria-label="Dissipar manifestação">✦</button>
+      <button class="ctrl interact" id="interact" type="button" aria-label="Interagir">E</button>
+    </div>
+  </div>
+
+  <div id="overlay">
+    <div id="panel">
+      <h1>O Peso das Promessas</h1>
+      <p><b>Capítulo 1 — A estrada e a lembrança</b></p>
+      <p>Caruaru, Pernambuco. Uma sequência de relatos antigos voltou a circular. Luiz segue até as proximidades da antiga CADISA para investigar uma presença que parece presa a lembranças que não são suas.</p>
+      <p>Controles: A/D ou ←/→ para mover, Espaço/W/↑ para pular, J/Enter para dissipar manifestação e E para interagir. No celular, use os botões na tela.</p>
+      <button id="start" type="button">Iniciar jornada</button>
+    </div>
+  </div>
 </div>
+
 <script>
-(()=>{
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);
-const img={};function load(k,s){img[k]=new Image();img[k].src=s;img[k].onerror=()=>console.warn('Imagem não carregada:',s)}
-load('bg','Mapa vista frontal.png');load('luiz','sprites_Luiz.png');load('retalho','Artes/retalhodoveu.png');load('criaturas','criaturas.png');
-let W=960,H=540,dpr=1;function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);W=r.width;H=r.height;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
-const world=3000,ground=()=>H-75;let cam=0,started=false,dialogOpen=false,gameOver=false,complete=false,toastTimer=0;
-const p={x:100,y:0,w:54,h:100,vx:0,vy:0,speed:3.5,facing:1,hp:100,inv:0,onGround:true,frame:0,anim:0,attack:0,attackCd:0};
-let keys={left:false,right:false};let fragments=0;let enemies=[
-{x:510,y:0,w:62,h:88,hp:35,max:35,dir:-1,min:430,maxX:650,speed:1.05,alive:true,hit:0},
-{x:920,y:0,w:62,h:88,hp:35,max:35,dir:1,min:840,maxX:1080,speed:1.2,alive:true,hit:0},
-{x:1450,y:0,w:62,h:88,hp:45,max:45,dir:-1,min:1370,maxX:1580,speed:1.35,alive:true,hit:0},
-{x:1930,y:0,w:68,h:92,hp:50,max:50,dir:1,min:1840,maxX:2100,speed:1.4,alive:true,hit:0}
-];
-const clues=[{x:730,done:false,title:'Relato de um antigo motorista',text:'“Ela perguntava se a estrada ainda passava pela estação. Mas a estação já não existe há décadas.” O papel tem cheiro de poeira e combustível.'},{x:1280,done:false,title:'Registro de endereço',text:'Um endereço antigo aparece repetido em três depoimentos. A rua mudou de nome, mas todos descrevem a mesma curva.'},{x:1770,done:false,title:'Objeto esquecido',text:'Um pequeno chaveiro enferrujado. Não é prova de quem ela foi — apenas mais um vestígio de uma história incompleta.'}];
-const galega={x:2580,w:78,h:130};
-function showToast(t){$('toast').textContent=t;$('toast').style.display='block';toastTimer=190}
-function updateHud(){$('hptext').textContent=Math.max(0,Math.ceil(p.hp));$('hpfill').style.width=Math.max(0,p.hp)+'%';$('frags').textContent=fragments}
-function dialogue(speaker,text,buttons=[]){dialogOpen=true;keys.left=keys.right=false;$('dialog').style.display='block';$('speaker').textContent=speaker;$('line').textContent=text;$('choices').innerHTML='';buttons.forEach(b=>{let el=document.createElement('button');el.textContent=b.label;el.onclick=()=>{closeDialogue();b.action&&b.action()};$('choices').appendChild(el)});if(!buttons.length){let el=document.createElement('button');el.textContent='Continuar';el.onclick=closeDialogue;$('choices').appendChild(el)}}
-function closeDialogue(){dialogOpen=false;$('dialog').style.display='none'}
-function hitEnemy(e){if(!e.alive||p.attackCd>0)return;const inRange=Math.abs((p.x+p.w/2)-(e.x+e.w/2))<105&&((e.x>p.x&&p.facing===1)||(e.x<p.x&&p.facing===-1));if(!inRange)return;p.attack=14;p.attackCd=25;e.hp-=22;e.hit=10;showToast('O golpe dispersa a manifestação do Véu.');if(e.hp<=0){e.alive=false;showToast('Manifestação dissipada — nenhum vínculo foi rompido.')} }
-function attack(){if(!started||dialogOpen||gameOver||complete)return;let found=enemies.find(e=>e.alive&&Math.abs(p.x-e.x)<115&&((e.x>p.x&&p.facing===1)||(e.x<p.x&&p.facing===-1)));if(found)hitEnemy(found);else{p.attack=10;p.attackCd=20}}
-function interact(){if(!started||dialogOpen||gameOver||complete)return;let clue=clues.find(c=>!c.done&&Math.abs(p.x-c.x)<100);if(clue){clue.done=true;fragments++;updateHud();showToast('Fragmento registrado no livro-testemunho.');$('objectiveText').textContent=fragments<3?'Encontre os demais vestígios.':'Siga até a mulher na estrada.';dialogue(clue.title,clue.text);return}if(Math.abs(p.x-galega.x)<150){if(fragments<3){dialogue('Luiz','Há lembranças demais e uma história de menos. Preciso reunir os outros vestígios antes de tentar compreender quem você é.');return}dialogue('A Galega','Você encontrou essas lembranças... mas elas não são todas minhas. Algumas foram contadas por pessoas que nunca me conheceram.',[{label:'Quero ouvir sua história.',action:()=>{dialogue('Luiz','Não vou decidir seu destino. Posso ajudar a reconstruir o caminho, se você quiser.',[{label:'Continuar escutando',action:()=>{complete=true;$('objectiveText').textContent='Capítulo concluído — a investigação continua.';showToast('Capítulo 1 concluído!');}}])}},{label:'Ainda preciso investigar.',action:()=>showToast('A Galega aguarda. Explore mais um pouco.')}]);return}showToast('Não há nada próximo para investigar.');}
-function damage(){if(p.inv>0)return;p.hp-=12;p.inv=65;p.vx=p.x<world/2?-4:4;updateHud();if(p.hp<=0){gameOver=true;dialogue('O Véu','Luiz recua. A investigação ainda não terminou.',[{label:'Tentar novamente',action:reset}])}}
-function reset(){p.x=100;p.y=0;p.hp=100;p.vy=0;p.inv=0;fragments=0;clues.forEach(c=>c.done=false);enemies.forEach(e=>{e.alive=true;e.hp=e.max});gameOver=false;complete=false;updateHud();$('objectiveText').textContent='Investigue os vestígios na estrada.'}
-function update(){if(!started||dialogOpen||gameOver||complete)return;const gy=ground();p.vx=0;if(keys.left){p.vx=-p.speed;p.facing=-1}if(keys.right){p.vx=p.speed;p.facing=1}p.x=Math.max(0,Math.min(world-p.w,p.x+p.vx));p.vy+=.62;p.y+=p.vy;if(p.y+p.h>=gy){p.y=gy-p.h;p.vy=0;p.onGround=true}else p.onGround=false;if(p.attack>0)p.attack--;if(p.attackCd>0)p.attackCd--;if(p.inv>0)p.inv--;
-for(const e of enemies){if(!e.alive)continue;e.x+=e.speed*e.dir;if(e.x<e.min||e.x>e.maxX)e.dir*=-1;if(Math.abs(p.x-e.x)<58&&Math.abs(p.y-(gy-e.h))<65)damage()}
-cam=Math.max(0,Math.min(world-W,p.x-W*.42));p.anim++;$('status').textContent=p.x<650?'Estrada de Caruaru':p.x<2200?'Vestígios da antiga CADISA':'Proximidades da antiga CADISA';let near=clues.some(c=>!c.done&&Math.abs(p.x-c.x)<115)||Math.abs(p.x-galega.x)<160;$('hint').style.display=near?'block':'none';if(toastTimer>0&&--toastTimer===0)$('toast').style.display='none';}
-function drawBg(){const gy=ground();ctx.fillStyle='#171512';ctx.fillRect(0,0,W,H);if(img.bg?.complete&&img.bg.naturalWidth){let scale=H/1512*1.18,bw=2688*scale;let offset=cam*.48;for(let x=-((offset%bw));x<W;x+=bw)ctx.drawImage(img.bg,x,0,bw,H)}else{ctx.fillStyle='#7e735d';ctx.fillRect(0,0,W,gy)}ctx.fillStyle='#30271c';ctx.fillRect(0,gy,W,H-gy);ctx.fillStyle='#88704d';ctx.fillRect(0,gy,W,4);for(let i=0;i<70;i++){let x=((i*137-cam*.9)%(W+50)+W+50)%(W+50);ctx.fillStyle=i%3?'#55442f':'#a18a61';ctx.fillRect(x,gy+15+(i%4)*7,3+(i%5),2)}}
-function drawRetalho(e){const x=e.x-cam,y=ground()-e.h+Math.sin(Date.now()/240+e.x)*7;if(img.retalho?.complete&&img.retalho.naturalWidth){ctx.drawImage(img.retalho,x,y,e.w,e.h)}else{ctx.fillStyle='#8c55a4';ctx.beginPath();ctx.ellipse(x+e.w/2,y+e.h/2,e.w/2,e.h/2,0,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#170e18';ctx.fillRect(x,y-13,e.w,5);ctx.fillStyle='#c65a73';ctx.fillRect(x,y-13,e.w*(e.hp/e.max),5)}
-function drawPlayer(){let x=p.x-cam,y=p.y;let im=img.luiz;if(im?.complete&&im.naturalWidth){let cw=im.width/16,ch=im.height/9;let row=p.attack>0?5:(Math.abs(p.vx)>.1?1:0),frame=row===1?Math.floor(p.anim/7)%7:row===5?Math.min(7,Math.floor((14-p.attack)/2)):0;ctx.save();if(p.inv>0&&Math.floor(Date.now()/90)%2===0)ctx.globalAlpha=.45;if(p.facing<0){ctx.translate(x+p.w,y);ctx.scale(-1,1);ctx.drawImage(im,frame*cw,row*ch,cw,ch,0,0,p.w,p.h)}else ctx.drawImage(im,frame*cw,row*ch,cw,ch,x,y,p.w,p.h);ctx.restore()}else{ctx.fillStyle='#d6c2a0';ctx.fillRect(x,y,p.w,p.h)}if(p.attack>0){ctx.strokeStyle='#e5cf9a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(x+p.w/2+p.facing*34,y+48,35,-.8,.8);ctx.stroke()}}
-function render(){drawBg();let gy=ground();for(const c of clues){let x=c.x-cam;if(!c.done&&x>-30&&x<W+30){ctx.fillStyle='#d8bd79';ctx.beginPath();ctx.arc(x,gy-18,7+Math.sin(Date.now()/180)*2,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f5e2ad';ctx.font='12px Georgia';ctx.fillText('✧',x-4,gy-34)}}for(const e of enemies)if(e.alive&&e.x-cam>-100&&e.x-cam<W+100)drawRetalho(e);
-let gx=galega.x-cam;if(gx>-100&&gx<W+100){ctx.save();ctx.globalAlpha=.72;ctx.fillStyle='#d8d0bf';ctx.shadowColor='#e4d6b7';ctx.shadowBlur=18;ctx.beginPath();ctx.ellipse(gx+38,gy-83,25,43,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#d6c6a7';ctx.beginPath();ctx.arc(gx+38,gy-127,17,0,Math.PI*2);ctx.fill();ctx.restore();ctx.fillStyle='#f0dfb8';ctx.font='12px Georgia';ctx.fillText('?',gx+33,gy-150)}drawPlayer();ctx.fillStyle='#e2c17d';ctx.font='12px Georgia';ctx.fillText('ANTIGA ESTRADA — CARUARU',20,H-15);if(complete){ctx.fillStyle='#08070699';ctx.fillRect(0,0,W,H);ctx.fillStyle='#f0d89e';ctx.textAlign='center';ctx.font='bold 28px Georgia';ctx.fillText('FIM DO CAPÍTULO 1',W/2,H/2);ctx.font='16px Georgia';ctx.fillText('A história da Galega está apenas começando.',W/2,H/2+32);ctx.textAlign='left'}}
-function loop(){update();render();requestAnimationFrame(loop)}
-function bindHold(id,key){let el=$(id);const down=e=>{e.preventDefault();keys[key]=true},up=e=>{e.preventDefault();keys[key]=false};el.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,up))}bindHold('left','left');bindHold('right','right');$('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(started&&!dialogOpen&&p.onGround){p.vy=-12;p.onGround=false}});$('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});$('interact').addEventListener('pointerdown',e=>{e.preventDefault();interact()});addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=true;if(e.key===' '||e.key==='ArrowUp'||e.key.toLowerCase()==='w'){if(started&&!dialogOpen&&p.onGround){p.vy=-12;p.onGround=false}}if(e.key.toLowerCase()==='j'||e.key==='Enter')attack();if(e.key.toLowerCase()==='e')interact()});addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false});$('start').onclick=()=>{$('overlay').style.display='none';started=true;showToast('Encontre os três fragmentos de memória.');};$('book').onclick=()=>dialogue('Livro-testemunho',`Registros encontrados: ${fragments}/3. O livro não oferece respostas prontas; preserva vestígios para que Luiz reconstrua a história.`);updateHud();loop();
+(() => {
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const $ = (id) => document.getElementById(id);
+
+  const img = {};
+  function load(key, src) {
+    const image = new Image();
+    image.src = encodeURI(src);
+    image.onerror = () => console.warn("Imagem não carregada:", src);
+    img[key] = image;
+  }
+
+  load("bg", "Mapa vista frontal.png");
+  load("luiz", "sprites_Luiz.png");
+  load("retalho", "Artes/retalhodoveu.png");
+  load("criaturas", "criaturas.png");
+
+  let W = 960;
+  let H = 540;
+  let dpr = 1;
+
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(r.width * dpr));
+    canvas.height = Math.max(1, Math.round(r.height * dpr));
+    W = Math.max(1, r.width);
+    H = Math.max(1, r.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  const world = 3000;
+  const ground = () => H - 75;
+
+  let cam = 0;
+  let started = false;
+  let dialogOpen = false;
+  let gameOver = false;
+  let complete = false;
+  let toastTimer = 0;
+
+  const p = {
+    x: 100,
+    y: 0,
+    w: 54,
+    h: 100,
+    vx: 0,
+    vy: 0,
+    speed: 3.6,
+    facing: 1,
+    hp: 100,
+    inv: 0,
+    onGround: false,
+    anim: 0,
+    attack: 0,
+    attackCd: 0
+  };
+
+  const keys = { left: false, right: false };
+  let fragments = 0;
+
+  const enemies = [
+    { x: 510, w: 62, h: 88, hp: 35, max: 35, dir: -1, min: 430, maxX: 650, speed: 1.05, alive: true, hit: 0, row: 0 },
+    { x: 920, w: 62, h: 88, hp: 35, max: 35, dir: 1, min: 840, maxX: 1080, speed: 1.2, alive: true, hit: 0, row: 0 },
+    { x: 1450, w: 62, h: 88, hp: 45, max: 45, dir: -1, min: 1370, maxX: 1580, speed: 1.35, alive: true, hit: 0, row: 1 },
+    { x: 1930, w: 68, h: 92, hp: 50, max: 50, dir: 1, min: 1840, maxX: 2100, speed: 1.4, alive: true, hit: 0, row: 1 }
+  ];
+
+  const clues = [
+    {
+      x: 730,
+      done: false,
+      title: "Relato de um antigo motorista",
+      text: "“Ela perguntava se a estrada ainda passava pela estação. Mas a estação já não existe há décadas.” O papel tem cheiro de poeira e combustível."
+    },
+    {
+      x: 1280,
+      done: false,
+      title: "Registro de endereço",
+      text: "Um endereço antigo aparece repetido em três depoimentos. A rua mudou de nome, mas todos descrevem a mesma curva."
+    },
+    {
+      x: 1770,
+      done: false,
+      title: "Objeto esquecido",
+      text: "Um pequeno chaveiro enferrujado. Não é prova de quem ela foi — apenas mais um vestígio de uma história incompleta."
+    }
+  ];
+
+  const galega = { x: 2580, w: 78, h: 130 };
+
+  function showToast(text) {
+    const el = $("toast");
+    el.textContent = text;
+    el.style.display = "block";
+    toastTimer = 200;
+  }
+
+  function updateHud() {
+    $("hptext").textContent = Math.max(0, Math.ceil(p.hp));
+    $("hpfill").style.width = `${Math.max(0, Math.min(100, p.hp))}%`;
+    $("frags").textContent = fragments;
+  }
+
+  function closeDialogue() {
+    dialogOpen = false;
+    $("dialog").style.display = "none";
+  }
+
+  function dialogue(speaker, text, buttons = []) {
+    dialogOpen = true;
+    keys.left = false;
+    keys.right = false;
+    $("dialog").style.display = "block";
+    $("speaker").textContent = speaker;
+    $("line").textContent = text;
+    const choicesEl = $("choices");
+    choicesEl.innerHTML = "";
+
+    const list = buttons.length
+      ? buttons
+      : [{ label: "Continuar", action: null }];
+
+    list.forEach((b) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = b.label;
+      btn.onclick = () => {
+        closeDialogue();
+        if (b.action) b.action();
+      };
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  // Recorte seguro de grade sem misturar linhas vizinhas
+  function drawGridCell(image, cols, rows, col, row, dx, dy, dw, dh, inset = 1.5) {
+    if (!image || !image.complete || !image.naturalWidth || !image.naturalHeight) return false;
+    const cCount = Math.max(1, cols);
+    const rCount = Math.max(1, rows);
+    const safeRow = Math.min(rCount - 1, Math.max(0, row));
+    const safeCol = ((col % cCount) + cCount) % cCount;
+
+    const cellW = image.naturalWidth / cCount;
+    const cellH = image.naturalHeight / rCount;
+    const sx = Math.floor(safeCol * cellW + inset);
+    const sy = Math.floor(safeRow * cellH + inset);
+    const sw = Math.max(1, Math.floor(cellW - inset * 2));
+    const sh = Math.max(1, Math.floor(cellH - inset * 2));
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(image, sx, sy, sw, sh, dx, dy, dw, dh);
+    ctx.restore();
+    return true;
+  }
+
+  function hitEnemy(e) {
+    if (!e.alive || p.attackCd > 0) return;
+    const distOk = Math.abs((p.x + p.w / 2) - (e.x + e.w / 2)) < 108;
+    const dirOk = (e.x >= p.x && p.facing === 1) || (e.x <= p.x && p.facing === -1);
+    if (!distOk || !dirOk) return;
+
+    p.attack = 14;
+    p.attackCd = 25;
+    e.hp -= 22;
+    e.hit = 10;
+    showToast("O gesto do livro dispersa a manifestação do Véu.");
+
+    if (e.hp <= 0) {
+      e.alive = false;
+      showToast("Manifestação dissipada — nenhum vínculo foi rompido.");
+    }
+  }
+
+  function attack() {
+    if (!started || dialogOpen || gameOver || complete || p.attackCd > 0) return;
+    const found = enemies.find(
+      (e) =>
+        e.alive &&
+        Math.abs(p.x - e.x) < 115 &&
+        ((e.x >= p.x && p.facing === 1) || (e.x <= p.x && p.facing === -1))
+    );
+    if (found) {
+      hitEnemy(found);
+    } else {
+      p.attack = 10;
+      p.attackCd = 20;
+    }
+  }
+
+  function interact() {
+    if (!started || dialogOpen || gameOver || complete) return;
+
+    const clue = clues.find((c) => !c.done && Math.abs(p.x - c.x) < 105);
+    if (clue) {
+      clue.done = true;
+      fragments++;
+      updateHud();
+      showToast("Fragmento registrado no livro-testemunho.");
+      $("objectiveText").textContent =
+        fragments < 3 ? "Encontre os demais vestígios." : "Siga até a mulher na estrada.";
+      dialogue(clue.title, clue.text);
+      return;
+    }
+
+    if (Math.abs(p.x - galega.x) < 155) {
+      if (fragments < 3) {
+        dialogue(
+          "Luiz",
+          "Há lembranças demais e uma história de menos. Preciso reunir os outros vestígios antes de tentar compreender quem você é."
+        );
+        return;
+      }
+
+      dialogue(
+        "A Galega",
+        "Você encontrou essas lembranças... mas elas não são todas minhas. Algumas foram contadas por pessoas que nunca me conheceram.",
+        [
+          {
+            label: "Quero ouvir sua história.",
+            action: () => {
+              dialogue(
+                "Luiz",
+                "Não vou decidir seu destino. Posso ajudar a reconstruir o caminho, se você quiser.",
+                [
+                  {
+                    label: "Continuar escutando",
+                    action: () => {
+                      complete = true;
+                      $("objectiveText").textContent = "Capítulo concluído — a investigação continua.";
+                      $("endBanner").style.display = "flex";
+                    }
+                  }
+                ]
+              );
+            }
+          },
+          {
+            label: "Ainda preciso investigar.",
+            action: () => showToast("A Galega aguarda. Explore mais um pouco.")
+          }
+        ]
+      );
+      return;
+    }
+
+    showToast("Não há nada próximo para investigar.");
+  }
+
+  function damage() {
+    if (p.inv > 0 || dialogOpen || gameOver || complete) return;
+    p.hp -= 12;
+    p.inv = 65;
+    p.vx = p.x < world / 2 ? -4.5 : 4.5;
+    updateHud();
+
+    if (p.hp <= 0) {
+      gameOver = true;
+      dialogue(
+        "O Véu",
+        "Luiz recua diante da névoa pesada. A investigação ainda não terminou.",
+        [{ label: "Tentar novamente", action: reset }]
+      );
+    }
+  }
+
+  function reset() {
+    const gy = ground();
+    p.x = 100;
+    p.y = gy - p.h;
+    p.vx = 0;
+    p.vy = 0;
+    p.hp = 100;
+    p.inv = 0;
+    p.attack = 0;
+    p.attackCd = 0;
+    fragments = 0;
+    clues.forEach((c) => { c.done = false; });
+    enemies.forEach((e) => { e.alive = true; e.hp = e.max; e.hit = 0; });
+    gameOver = false;
+    complete = false;
+    $("endBanner").style.display = "none";
+    updateHud();
+    $("objectiveText").textContent = "Investigue os vestígios na estrada.";
+  }
+
+  function update() {
+    if (!started || dialogOpen || gameOver || complete) return;
+    const gy = ground();
+
+    let moveVx = 0;
+    if (keys.left) {
+      moveVx = -p.speed;
+      p.facing = -1;
+    } else if (keys.right) {
+      moveVx = p.speed;
+      p.facing = 1;
+    }
+
+    if (p.inv > 48 && Math.abs(p.vx) > 0.5) {
+      p.x += p.vx;
+      p.vx *= 0.86;
+    } else {
+      p.vx = moveVx;
+      p.x += p.vx;
+    }
+
+    p.x = Math.max(0, Math.min(world - p.w, p.x));
+    p.vy += 0.62;
+    p.y += p.vy;
+
+    if (p.y + p.h >= gy) {
+      p.y = gy - p.h;
+      p.vy = 0;
+      p.onGround = true;
+    } else {
+      p.onGround = false;
+    }
+
+    if (p.attack > 0) p.attack--;
+    if (p.attackCd > 0) p.attackCd--;
+    if (p.inv > 0) p.inv--;
+
+    for (const e of enemies) {
+      if (!e.alive) continue;
+      e.x += e.speed * e.dir;
+      if (e.x < e.min) {
+        e.x = e.min;
+        e.dir = 1;
+      } else if (e.x > e.maxX) {
+        e.x = e.maxX;
+        e.dir = -1;
+      }
+      if (e.hit > 0) e.hit--;
+
+      const ey = gy - e.h;
+      if (Math.abs((p.x + p.w / 2) - (e.x + e.w / 2)) < 54 && Math.abs((p.y + p.h) - (ey + e.h)) < 55) {
+        damage();
+      }
+    }
+
+    cam = Math.max(0, Math.min(world - W, p.x - W * 0.42));
+    p.anim++;
+
+    $("status").textContent =
+      p.x < 650
+        ? "Estrada de Caruaru"
+        : p.x < 2200
+        ? "Vestígios da antiga CADISA"
+        : "Proximidades da antiga CADISA";
+
+    const near =
+      clues.some((c) => !c.done && Math.abs(p.x - c.x) < 115) ||
+      Math.abs(p.x - galega.x) < 160;
+    $("hint").style.display = near ? "block" : "none";
+
+    if (toastTimer > 0 && --toastTimer === 0) {
+      $("toast").style.display = "none";
+    }
+  }
+
+  function drawBg() {
+    const gy = ground();
+    ctx.fillStyle = "#171512";
+    ctx.fillRect(0, 0, W, H);
+
+    if (img.bg && img.bg.complete && img.bg.naturalWidth) {
+      const scale = (H / img.bg.naturalHeight) * 1.15;
+      const bw = Math.max(240, img.bg.naturalWidth * scale);
+      const offset = cam * 0.45;
+      const startX = -((offset % bw) + bw) % bw;
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      for (let x = startX; x < W + bw; x += bw) {
+        ctx.drawImage(img.bg, x, 0, bw, gy);
+      }
+      ctx.restore();
+    } else {
+      const sky = ctx.createLinearGradient(0, 0, 0, gy);
+      sky.addColorStop(0, "#191c26");
+      sky.addColorStop(1, "#5c4e3c");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, gy);
+    }
+
+    ctx.fillStyle = "#30271c";
+    ctx.fillRect(0, gy, W, H - gy);
+    ctx.fillStyle = "#88704d";
+    ctx.fillRect(0, gy, W, 4);
+
+    for (let i = 0; i < 70; i++) {
+      const x = (((i * 137 - cam * 0.9) % (W + 50)) + (W + 50)) % (W + 50);
+      ctx.fillStyle = i % 3 ? "#55442f" : "#a18a61";
+      ctx.fillRect(x, gy + 15 + (i % 4) * 7, 3 + (i % 5), 2);
+    }
+  }
+
+  function drawRetalho(e) {
+    const x = e.x - cam;
+    const y = ground() - e.h + Math.sin(Date.now() / 240 + e.x) * 7;
+
+    if (img.retalho && img.retalho.complete && img.retalho.naturalWidth) {
+      ctx.save();
+      if (e.hit > 0) ctx.filter = "brightness(1.6)";
+      ctx.drawImage(img.retalho, x, y, e.w, e.h);
+      ctx.restore();
+    } else {
+      const frame = Math.floor(Date.now() / 180) % 4;
+      const drew = drawGridCell(img.criaturas, 4, 4, frame, e.row, x, y, e.w, e.h);
+      if (!drew) {
+        ctx.fillStyle = e.hit > 0 ? "#c985df" : "#8c55a4";
+        ctx.beginPath();
+        ctx.ellipse(x + e.w / 2, y + e.h / 2, e.w / 2, e.h / 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.fillStyle = "#170e18";
+    ctx.fillRect(x, y - 13, e.w, 5);
+    ctx.fillStyle = "#c65a73";
+    ctx.fillRect(x, y - 13, e.w * Math.max(0, e.hp / e.max), 5);
+  }
+
+  function drawPlayer() {
+    const x = p.x - cam;
+    const y = p.y;
+    const im = img.luiz;
+
+    if (im && im.complete && im.naturalWidth) {
+      const cols = 16;
+      const rows = 9;
+      const moving = Math.abs(p.vx) > 0.1;
+      const row = p.attack > 0 ? 5 : (moving ? 1 : 0);
+      const frame =
+        row === 1
+          ? Math.floor(p.anim / 7) % 7
+          : row === 5
+          ? Math.min(7, Math.floor((14 - p.attack) / 2))
+          : 0;
+
+      ctx.save();
+      if (p.inv > 0 && Math.floor(Date.now() / 90) % 2 === 0) ctx.globalAlpha = 0.45;
+      if (p.facing < 0) {
+        ctx.translate(x + p.w, y);
+        ctx.scale(-1, 1);
+        drawGridCell(im, cols, rows, frame, row, 0, 0, p.w, p.h);
+      } else {
+        drawGridCell(im, cols, rows, frame, row, x, y, p.w, p.h);
+      }
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#d6c2a0";
+      ctx.fillRect(x, y, p.w, p.h);
+    }
+
+    if (p.attack > 0) {
+      ctx.strokeStyle = "#e5cf9a";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(x + p.w / 2 + p.facing * 34, y + 48, 35, -0.8, 0.8);
+      ctx.stroke();
+    }
+  }
+
+  function render() {
+    drawBg();
+    const gy = ground();
+
+    for (const c of clues) {
+      const x = c.x - cam;
+      if (!c.done && x > -30 && x < W + 30) {
+        ctx.fillStyle = "#d8bd79";
+        ctx.beginPath();
+        ctx.arc(x, gy - 18, 7 + Math.sin(Date.now() / 180) * 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f5e2ad";
+        ctx.font = "12px Georgia";
+        ctx.fillText("✧", x - 4, gy - 34);
+      }
+    }
+
+    for (const e of enemies) {
+      if (e.alive && e.x - cam > -120 && e.x - cam < W + 120) {
+        drawRetalho(e);
+      }
+    }
+
+    const gx = galega.x - cam;
+    if (gx > -120 && gx < W + 120) {
+      ctx.save();
+      ctx.globalAlpha = 0.76;
+      ctx.fillStyle = "#d8d0bf";
+      ctx.shadowColor = "#e4d6b7";
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.ellipse(gx + 38, gy - 83, 25, 43, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#d6c6a7";
+      ctx.beginPath();
+      ctx.arc(gx + 38, gy - 127, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = "#f0dfb8";
+      ctx.font = "12px Georgia";
+      ctx.fillText("?", gx + 33, gy - 150);
+    }
+
+    drawPlayer();
+
+    ctx.fillStyle = "#e2c17d";
+    ctx.font = "12px Georgia";
+    ctx.fillText("ANTIGA ESTRADA — CARUARU", 20, H - 15);
+  }
+
+  function loop() {
+    update();
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  function bindHold(id, key) {
+    const el = $(id);
+    const down = (e) => {
+      e.preventDefault();
+      keys[key] = true;
+    };
+    const up = (e) => {
+      e.preventDefault();
+      keys[key] = false;
+    };
+    el.addEventListener("pointerdown", down);
+    ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => el.addEventListener(ev, up));
+  }
+
+  function doJump() {
+    if (started && !dialogOpen && !gameOver && !complete && p.onGround) {
+      p.vy = -12;
+      p.onGround = false;
+    }
+  }
+
+  bindHold("left", "left");
+  bindHold("right", "right");
+  $("jump").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    doJump();
+  });
+  $("attack").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    attack();
+  });
+  $("interact").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    interact();
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (["ArrowLeft", "ArrowRight", " ", "ArrowUp"].includes(e.key)) {
+      e.preventDefault();
+    }
+    const k = e.key.toLowerCase();
+    if (e.key === "ArrowLeft" || k === "a") keys.left = true;
+    if (e.key === "ArrowRight" || k === "d") keys.right = true;
+    if (e.key === " " || e.key === "ArrowUp" || k === "w") doJump();
+    if (k === "j" || e.key === "Enter") attack();
+    if (k === "e") interact();
+  });
+
+  window.addEventListener("keyup", (e) => {
+    const k = e.key.toLowerCase();
+    if (e.key === "ArrowLeft" || k === "a") keys.left = false;
+    if (e.key === "ArrowRight" || k === "d") keys.right = false;
+  });
+
+  $("start").onclick = () => {
+    $("overlay").style.display = "none";
+    p.y = ground() - p.h;
+    started = true;
+    showToast("Encontre os três fragmentos de memória.");
+  };
+
+  $("restartBtn").onclick = () => {
+    reset();
+  };
+
+  $("book").onclick = () => {
+    if (!started || gameOver) return;
+    dialogue(
+      "Livro-testemunho",
+      `Registros encontrados: ${fragments}/3. O livro não oferece respostas prontas; preserva vestígios para que Luiz reconstrua a história.`
+    );
+  };
+
+  p.y = ground() - p.h;
+  updateHud();
+  loop();
 })();
-</script></body></html>
+</script>
+</body>
+</html>
