@@ -628,7 +628,23 @@
     frontBg.onload = () => { frontLoaded = true; };
     frontBg.src = encodeURI(FRONT_MAP_FILE);
 
-    // Camadas vivas sobre o mapa (tochas/braseiros, arbustos balançando e zonas iluminadas)
+    // Geometria do cenário construída em camadas (trilhas, muros, cercas, poças e props)
+    const trails = [
+      [[190, 560], [430, 575], [615, 575], [750, 425], [965, 345], [1120, 360]],
+      [[310, 265], [520, 320], [750, 425], [880, 560], [1030, 615]]
+    ];
+
+    const stoneWalls = [
+      { x: 148, y: 235, w: 210, h: 28 },
+      { x: 965, y: 175, w: 215, h: 26 },
+      { x: 965, y: 585, w: 225, h: 28 }
+    ];
+
+    const puddles = [
+      { x: 485, y: 495, rx: 34, ry: 13 },
+      { x: 845, y: 475, rx: 38, ry: 14 }
+    ];
+
     const braziers = [
       { x: 265, y: 270 },
       { x: 645, y: 420 },
@@ -645,9 +661,9 @@
     ];
 
     const landmarks = [
-      { x: 615, y: 575, r: 52, color: "rgba(214, 168, 96, 0.16)" },
-      { x: 750, y: 425, r: 72, color: "rgba(116, 178, 122, 0.16)" },
-      { x: 1030, y: 330, r: 80, color: "rgba(235, 120, 62, 0.16)" }
+      { x: 615, y: 575, r: 54, color: "rgba(214, 168, 96, 0.16)" },
+      { x: 750, y: 425, r: 74, color: "rgba(116, 178, 122, 0.16)" },
+      { x: 1030, y: 330, r: 82, color: "rgba(235, 120, 62, 0.16)" }
     ];
 
     const canopyOverlays = [
@@ -656,7 +672,13 @@
       { x: 960, y: 30,  w: 230, h: 85,  cutoffY: 115 }
     ];
 
-    const particles = Array.from({ length: 38 }, (_, idx) => ({
+    const fogBands = [
+      { x: 120, y: 210, w: 420, h: 90, speed: 12, alpha: 0.08 },
+      { x: 680, y: 360, w: 480, h: 110, speed: -9, alpha: 0.07 },
+      { x: 240, y: 530, w: 520, h: 95, speed: 14, alpha: 0.08 }
+    ];
+
+    const particles = Array.from({ length: 42 }, (_, idx) => ({
       x: Math.random() * 1280,
       y: Math.random() * 720,
       vx: -9 - Math.random() * 14,
@@ -821,6 +843,11 @@
 
     function updateParticles(dt) {
       worldTime += dt;
+      for (const band of fogBands) {
+        band.x += band.speed * dt;
+        if (band.x > canvas.width + 120) band.x = -band.w - 80;
+        if (band.x < -band.w - 120) band.x = canvas.width + 80;
+      }
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
         pt.phase += dt * 2.4;
@@ -997,8 +1024,6 @@
       { nome: "Portão e roda de carroça", x: 430, y: 575, radius: 55, viewBox: [0.2, 0.5, 0.35, 0.45], visited: false, msg: "O portão de madeira encosta no muro de pedra ao lado de uma roda antiga." },
       { nome: "Muros em ruínas", x: 1030, y: 615, radius: 60, viewBox: [0.6, 0.5, 0.38, 0.48], visited: false, msg: "Restos de vigas e pedras soltas indicam uma antiga construção ali." }
     ];
-
-    const TOTAL_INIMIGOS = 4;
 
     function spawnEnemies() {
       Inimigos.clear();
@@ -1474,7 +1499,63 @@
       ctx.restore();
     }
 
+    function drawBuiltTerrain() {
+      // Trilhas de terra batida integradas ao percurso
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (const path of trails) {
+        ctx.strokeStyle = "rgba(56, 39, 23, 0.34)";
+        ctx.lineWidth = 30;
+        ctx.beginPath();
+        path.forEach(([px, py], i) => i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py));
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(138, 107, 72, 0.22)";
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        path.forEach(([px, py], i) => i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py));
+        ctx.stroke();
+      }
+
+      // Poças de água com reflexo suave
+      for (const p of puddles) {
+        const shim = 0.85 + Math.sin(worldTime * 3 + p.x * 0.02) * 0.15;
+        ctx.fillStyle = `rgba(54, 88, 102, ${0.42 * shim})`;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(170, 212, 226, ${0.32 * shim})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(p.x - 4, p.y - 2, p.rx * 0.55, p.ry * 0.4, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Muros de pedra construídos no cenário
+      for (const w of stoneWalls) {
+        ctx.fillStyle = "rgba(0,0,0,0.32)";
+        ctx.fillRect(w.x + 2, w.y + 8, w.w, w.h);
+
+        ctx.fillStyle = "#5c5349";
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+        ctx.strokeStyle = "#2d261f";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(w.x, w.y, w.w, w.h);
+
+        ctx.strokeStyle = "rgba(255, 236, 205, 0.14)";
+        ctx.beginPath();
+        ctx.moveTo(w.x + 2, w.y + 3);
+        ctx.lineTo(w.x + w.w - 2, w.y + 3);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     function drawWorldProps() {
+      drawBuiltTerrain();
+
       // Zonas de luz suaves
       for (const lm of landmarks) {
         const pulse = 1 + Math.sin(worldTime * 2.2 + lm.x * 0.01) * 0.08;
@@ -1509,21 +1590,19 @@
       for (let idx = 0; idx < braziers.length; idx++) {
         const br = braziers[idx];
         const flicker = Math.sin(worldTime * 9 + idx * 1.7) * 2.2;
-        const glow = ctx.createRadialGradient(br.x, br.y - 6, 2, br.x, br.y - 6, 46 + flicker);
-        glow.addColorStop(0, "rgba(255, 178, 72, 0.34)");
+        const glow = ctx.createRadialGradient(br.x, br.y - 6, 2, br.x, br.y - 6, 52 + flicker);
+        glow.addColorStop(0, "rgba(255, 178, 72, 0.38)");
         glow.addColorStop(1, "rgba(255, 110, 30, 0)");
         ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(br.x, br.y - 6, 46 + flicker, 0, Math.PI * 2);
+        ctx.arc(br.x, br.y - 6, 52 + flicker, 0, Math.PI * 2);
         ctx.fill();
 
-        // Pedra/base do braseiro
         ctx.fillStyle = "#4a3f35";
         ctx.beginPath();
         ctx.ellipse(br.x, br.y + 2, 11, 5, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Chama
         ctx.fillStyle = "#ff8826";
         ctx.beginPath();
         ctx.moveTo(br.x - 5, br.y + 1);
@@ -1539,13 +1618,23 @@
     }
 
     function drawAtmosphere() {
+      // Névoa baixa em movimento
+      for (const band of fogBands) {
+        const grad = ctx.createLinearGradient(band.x, band.y, band.x + band.w, band.y);
+        grad.addColorStop(0, "rgba(225, 214, 192, 0)");
+        grad.addColorStop(0.5, `rgba(225, 214, 192, ${band.alpha})`);
+        grad.addColorStop(1, "rgba(225, 214, 192, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(band.x, band.y, band.w, band.h);
+      }
+
       const levelGlow = Math.min(0.12, (prog.level - 1) * 0.03);
       const grad = ctx.createRadialGradient(
         canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.24,
         canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.64
       );
       grad.addColorStop(0, "rgba(0, 0, 0, 0)");
-      grad.addColorStop(1, "rgba(10, 8, 5, 0.34)");
+      grad.addColorStop(1, "rgba(10, 8, 5, 0.38)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
