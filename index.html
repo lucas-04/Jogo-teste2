@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>O Peso das Promessas — Mapa Interativo</title>
+  <title>O Peso das Promessas — Crônicas de Luiz</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body {
@@ -37,8 +37,8 @@
       position: relative; flex: 0 0 auto;
       width: 118px; height: 118px;
       border-radius: 50%;
-      background: rgba(24, 19, 14, 0.72);
-      border: 1.5px solid rgba(180, 141, 90, 0.75);
+      background: rgba(24, 19, 14, 0.78);
+      border: 1.5px solid rgba(180, 141, 90, 0.8);
       pointer-events: auto;
       touch-action: none;
     }
@@ -73,6 +73,8 @@
     .ctrl-btn.interact { border-color: #e0b458; color: #ffe29e; }
     .ctrl-btn.skill { border-color: #7cc4fa; color: #bfe5ff; }
     .ctrl-btn.cycle { border-color: #b79ced; color: #e4d8ff; }
+    .ctrl-btn.dash { border-color: #8ce0a8; color: #c7f7d6; }
+    .ctrl-btn.atk { border-color: #f29d52; color: #ffd9b3; }
 
     /* HUD HTML */
     #hud2 {
@@ -90,7 +92,7 @@
     #hud2 .bar i { display: block; height: 100%; width: 0; }
     #hp-fill { background: #6fbf73; }
     #xp-fill { background: #7cc4fa; }
-    #hud-left { min-width: 150px; max-width: 58%; }
+    #hud-left { min-width: 158px; max-width: 60%; }
     #hud-right { color: #ffcf70; display: none; }
 
     #toast2 {
@@ -124,7 +126,7 @@
   </style>
 </head>
 <body>
-  <div class="hud-top">Joystick p/ andar • Toque nos pontos p/ inspecionar • WASD / Shift / E / Espaço / Q / 1-3 • G = debug</div>
+  <div class="hud-top">Joystick p/ andar • Combo 3x no Atacar • Esquiva Sombria • WASD / Shift / E / Espaço / Q / K</div>
   <div id="status-msg"></div>
 
   <div class="game-wrap" id="game-wrap">
@@ -159,19 +161,19 @@
     <div class="mobile-controls">
       <div class="btn-group">
         <button class="ctrl-btn" id="btn-run" type="button">Correr: OFF</button>
-        <button class="ctrl-btn" id="btn-crouch" type="button">Agachar</button>
-        <button class="ctrl-btn cycle" id="btn-cycle-skill" type="button">Trocar Hab</button>
-        <button class="ctrl-btn skill" id="btn-skill" type="button">Usar Hab</button>
+        <button class="ctrl-btn dash" id="btn-dash" type="button">Esquiva</button>
+        <button class="ctrl-btn cycle" id="btn-cycle-skill" type="button">Trocar Selo</button>
+        <button class="ctrl-btn skill" id="btn-skill" type="button">Selo</button>
       </div>
       <div class="btn-group right">
-        <button class="ctrl-btn interact" id="btn-interact" type="button">Interagir</button>
-        <button class="ctrl-btn" id="btn-attack" type="button">Atacar</button>
+        <button class="ctrl-btn interact" id="btn-interact" type="button">Inspecionar</button>
+        <button class="ctrl-btn atk" id="btn-attack" type="button">Atacar</button>
       </div>
     </div>
   </div>
 
   <script>
-    // ---------- Módulo de Inimigos (criaturas.png) ----------
+    // ---------- Módulo de Criaturas Encantadas (criaturas.png) ----------
     const Inimigos = (() => {
       const ATLAS = {
         serpente: {
@@ -219,15 +221,15 @@
       IMG.src = "criaturas.png";
 
       const TIPOS = {
-        boitata:   { sheet: "serpente",  nome: "Boitatá",     hp: 60, vel: 42, alc: 92,  dano: 7,  cd: 2.1, altura: 90,  hit: 2, ronda: 145, frag: 3, respawn: 11 },
-        jacare:    { sheet: "jacare",    nome: "Jacaré-xamã", hp: 50, vel: 28, alc: 185, dano: 6,  cd: 2.6, altura: 100, hit: 4, ronda: 110, frag: 3, respawn: 13 },
-        cavaleiro: { sheet: "cavaleiro", nome: "Cavaleiro",    hp: 80, vel: 68, alc: 78,  dano: 9,  cd: 2.2, altura: 100, hit: 3, ronda: 155, frag: 4, respawn: 14 },
-        saci:      { sheet: "saci",      nome: "Saci",         hp: 35, vel: 78, alc: 64,  dano: 5,  cd: 1.7, altura: 70,  hit: 1, ronda: 165, frag: 2, respawn: 10 }
+        boitata:   { sheet: "serpente",  nome: "Boitatá",          hp: 60, vel: 44, alc: 92,  dano: 7,  cd: 2.1, altura: 90,  hit: 2, ronda: 145, frag: 3, respawn: 11 },
+        jacare:    { sheet: "jacare",    nome: "Cuca-Jacaré",      hp: 55, vel: 30, alc: 185, dano: 6,  cd: 2.6, altura: 100, hit: 4, ronda: 110, frag: 3, respawn: 13 },
+        cavaleiro: { sheet: "cavaleiro", nome: "Guarda do Selo",   hp: 82, vel: 68, alc: 78,  dano: 9,  cd: 2.2, altura: 100, hit: 3, ronda: 155, frag: 4, respawn: 14 },
+        saci:      { sheet: "saci",      nome: "Saci-Pererê",      hp: 36, vel: 80, alc: 64,  dano: 5,  cd: 1.7, altura: 70,  hit: 1, ronda: 165, frag: 2, respawn: 10 }
       };
 
       const lista = [];
       const filaRespawn = [];
-      const API = { lista, filaRespawn, aggro: 255, aoAcertarJogador: null, aoDerrotar: null, aoRenascer: null, aoAcertarInimigo: null };
+      const API = { lista, filaRespawn, aggro: 265, aoAcertarJogador: null, aoDerrotar: null, aoRenascer: null, aoAcertarInimigo: null };
 
       function clear() {
         lista.length = 0;
@@ -363,7 +365,7 @@
               e.acertou = true;
               const d = Math.hypot(p.x - e.x, p.y - e.y);
               const bonusAlc = e.st === "esp" ? 35 : 20;
-              if (d <= e.t.alc + bonusAlc && p.hp !== undefined) {
+              if (d <= e.t.alc + bonusAlc && p.hp !== undefined && (!p.invuln || p.invuln <= 0)) {
                 const dmg = e.st === "esp" ? Math.round(e.t.dano * 1.25) : e.t.dano;
                 p.hp = Math.max(0, p.hp - dmg);
                 API.aoAcertarJogador && API.aoAcertarJogador(e);
@@ -502,18 +504,18 @@
         [...lista].sort((a, b) => a.y - b.y).forEach(e => drawEntity(ctx, e));
       }
 
-      function golpe(p, alcance = 85, dano = 12, kbForce = 135) {
+      function golpe(p, alcance = 85, dano = 12, kbForce = 145) {
         let n = 0;
         lista.forEach(e => {
           if (e.st === "morte") return;
           const dx = e.x - p.x;
           const dy = e.y - p.y;
           const dist = Math.hypot(dx, dy);
-          if (dist <= alcance + e.t.altura * 0.25 && dx * p.facing >= -14) {
+          if (dist <= alcance + e.t.altura * 0.25 && dx * p.facing >= -16) {
             e.hp -= dano;
             e.hitFlash = 0.14;
             const invDist = dist || 1;
-            e.kbVx += (dx / invDist) * kbForce + (p.facing || 1) * 45;
+            e.kbVx += (dx / invDist) * kbForce + (p.facing || 1) * 52;
             e.kbVy += (dy / invDist) * kbForce;
             n++;
             API.aoAcertarInimigo && API.aoAcertarInimigo(e, dano);
@@ -521,8 +523,8 @@
               troca(e, "morte");
               API.aoDerrotar && API.aoDerrotar(e);
             } else if (e.st === "idle" || e.st === "move") {
-              e.cd = Math.max(e.cd, 0.5);
-              e.holdIdle = 0.3;
+              e.cd = Math.max(e.cd, 0.55);
+              e.holdIdle = 0.32;
             }
           }
         });
@@ -552,7 +554,7 @@
     const joyKnob = document.getElementById("joystick-knob");
 
     const btnRun = document.getElementById("btn-run");
-    const btnCrouch = document.getElementById("btn-crouch");
+    const btnDash = document.getElementById("btn-dash");
     const btnCycleSkill = document.getElementById("btn-cycle-skill");
     const btnSkill = document.getElementById("btn-skill");
     const btnInteract = document.getElementById("btn-interact");
@@ -560,32 +562,34 @@
 
     const MAP_FILE = "Mapa vista de cima.png";
     const FRONT_MAP_FILE = "Mapa vista frontal.png";
-    const SPRITE_FILE = "Sprites.png";
 
     let DEBUG = false;
     let bgLoaded = false;
     let bgError = false;
     let frontLoaded = false;
-    let sheetError = false;
-    let rowFrames = [];
-    let cleanSheet = null;
     let toastTimerId = null;
     let dead = false;
     let defeated = 0;
     let hurtFlash = 0;
     let screenShake = 0;
+    let hitStop = 0;
     let worldTime = 0;
 
-    // Efeitos visuais de combate (arcos de golpe e números de dano)
+    // Efeitos visuais de combate (arcos sombrios, pós-imagens da esquiva e números de dano)
     const slashEffects = [];
     const damagePopups = [];
+    const afterImages = [];
 
-    function spawnSlash(x, y, facing, radius = 58, color = "#ffe29e") {
-      slashEffects.push({ x, y, facing, radius, color, life: 0.16, maxLife: 0.16 });
+    function spawnSlash(x, y, facing, radius = 64, color = "#ffe29e", comboStep = 1) {
+      slashEffects.push({ x, y, facing, radius, color, comboStep, life: 0.18, maxLife: 0.18 });
     }
 
     function spawnDamagePopup(x, y, amount, color = "#ffcf70") {
-      damagePopups.push({ x, y, amount, color, vy: -34, life: 0.65, maxLife: 0.65 });
+      damagePopups.push({ x, y, amount, color, vy: -36, life: 0.68, maxLife: 0.68 });
+    }
+
+    function spawnAfterImage(x, y, facing) {
+      afterImages.push({ x, y, facing, life: 0.22, maxLife: 0.22 });
     }
 
     function updateCombatEffects(dt) {
@@ -599,21 +603,45 @@
         pop.life -= dt;
         if (pop.life <= 0) damagePopups.splice(i, 1);
       }
+      for (let i = afterImages.length - 1; i >= 0; i--) {
+        afterImages[i].life -= dt;
+        if (afterImages[i].life <= 0) afterImages.splice(i, 1);
+      }
     }
 
     function drawCombatEffects() {
+      for (const ai of afterImages) {
+        const alpha = Math.max(0, (ai.life / ai.maxLife) * 0.42);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(ai.x, ai.y);
+        ctx.scale(ai.facing, 1);
+        ctx.strokeStyle = "#7cc4fa";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(2, -55, 8, 0, Math.PI * 2);
+        ctx.moveTo(0, -43);
+        ctx.lineTo(0, -22);
+        ctx.lineTo(-8, -2);
+        ctx.moveTo(0, -22);
+        ctx.lineTo(9, -2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       for (const s of slashEffects) {
         const alpha = Math.max(0, s.life / s.maxLife);
         ctx.save();
         ctx.globalAlpha = alpha;
         ctx.strokeStyle = s.color;
-        ctx.lineWidth = 4;
+        ctx.lineWidth = s.comboStep === 3 ? 6 : 4;
         ctx.lineCap = "round";
         ctx.beginPath();
-        const cx = s.x + s.facing * 18;
-        const startAng = s.facing >= 0 ? -0.95 : Math.PI - 0.95;
-        const endAng = s.facing >= 0 ? 0.95 : Math.PI + 0.95;
-        ctx.arc(cx, s.y - 16, s.radius * 0.65, startAng, endAng);
+        const cx = s.x + s.facing * (18 + s.comboStep * 4);
+        const tilt = s.comboStep === 2 ? -0.35 : (s.comboStep === 3 ? 0.25 : 0);
+        const startAng = (s.facing >= 0 ? -1.0 : Math.PI - 1.0) + tilt;
+        const endAng = (s.facing >= 0 ? 1.0 : Math.PI + 1.0) + tilt;
+        ctx.arc(cx, s.y - 18, s.radius * 0.72, startAng, endAng);
         ctx.stroke();
         ctx.restore();
       }
@@ -706,7 +734,7 @@
     joyZone.addEventListener("pointerup", endJoy);
     joyZone.addEventListener("pointercancel", endJoy);
 
-    // Fragmentos, Nível e Habilidades
+    // Fragmentos de Promessa, Elo e Selos de Luiz
     const fragments = [];
     const prog = {
       level: 1,
@@ -715,22 +743,23 @@
       totalFrags: 0,
       skillCd: 0,
       skillMaxCd: 4.5,
+      dashCd: 0,
       selectedSkill: 0,
       unlocked: ["corte"],
       bonusAtk: 0
     };
 
     const SKILLS = [
-      { id: "corte", nome: "Corte Amplo", minLv: 1, cd: 3.5 },
-      { id: "pulso", nome: "Pulso Vital", minLv: 2, cd: 5.5 },
-      { id: "passo", nome: "Passo Relâmpago", minLv: 3, cd: 4.0 }
+      { id: "corte", nome: "Corte do Juramento", minLv: 1, cd: 3.4 },
+      { id: "pulso", nome: "Chama do Gabinete",  minLv: 2, cd: 5.2 },
+      { id: "passo", nome: "Passo do Encantado", minLv: 3, cd: 3.8 }
     ];
 
     function renderSkillButtonLabel() {
       const sk = SKILLS[prog.selectedSkill] || SKILLS[0];
       const ready = prog.unlocked.includes(sk.id);
       if (!ready) {
-        btnSkill.textContent = `Hab Lv.${sk.minLv}`;
+        btnSkill.textContent = `Selo Nv.${sk.minLv}`;
         btnSkill.style.opacity = "0.65";
         return;
       }
@@ -763,7 +792,7 @@
       prog.selectedSkill = nextIdx;
       const sk = SKILLS[nextIdx];
       renderSkillButtonLabel();
-      const statusTxt = prog.unlocked.includes(sk.id) ? "Pronta" : `Bloqueada (Nv.${sk.minLv})`;
+      const statusTxt = prog.unlocked.includes(sk.id) ? "Despertado" : `Selado (Elo ${sk.minLv})`;
       showToast(`${sk.nome} — ${statusTxt}`, 1.5);
     }
 
@@ -893,14 +922,14 @@
         if (prog.level >= 2 && !prog.unlocked.includes("pulso")) {
           prog.unlocked.push("pulso");
           prog.selectedSkill = 1;
-          novaHab = " • Nova habilidade: Pulso Vital!";
+          novaHab = " • Selo despertado: Chama do Gabinete!";
         } else if (prog.level >= 3 && !prog.unlocked.includes("passo")) {
           prog.unlocked.push("passo");
           prog.selectedSkill = 2;
-          novaHab = " • Nova habilidade: Passo Relâmpago!";
+          novaHab = " • Selo despertado: Passo do Encantado!";
         }
         spawnBurst(player.x, player.y - 16, 16, "ember");
-        showToast(`Nível ${prog.level}!${novaHab}`, 3);
+        showToast(`Elo Vital ${prog.level}!${novaHab}`, 3);
       }
       renderSkillButtonLabel();
     }
@@ -913,8 +942,8 @@
         const dy = (player.y - 10) - f.y;
         const dist = Math.hypot(dx, dy) || 0.001;
 
-        if (dist < 115) {
-          const pull = (1 - dist / 115) * 240 + 60;
+        if (dist < 125) {
+          const pull = (1 - dist / 125) * 250 + 65;
           f.vx += (dx / dist) * pull * dt * 4;
           f.vy += (dy / dist) * pull * dt * 4;
         } else {
@@ -965,7 +994,7 @@
         }
       }
       if (!prog.unlocked.includes(sk.id)) {
-        showToast(`Suba para o Nível ${sk.minLv} para usar ${sk.nome}`, 1.8);
+        showToast(`Alcance o Elo ${sk.minLv} para despertar ${sk.nome}`, 1.8);
         return;
       }
       if (prog.skillCd > 0) {
@@ -978,27 +1007,57 @@
 
       if (sk.id === "corte") {
         player.hitDone = true;
+        player.comboStep = 3;
         setState("attack");
-        spawnSlash(player.x, player.y, player.facing, 95, "#7cc4fa");
-        const hits = Inimigos.golpe(player, 135, 18 + prog.bonusAtk, 190);
-        screenShake = 4.5;
-        spawnBurst(player.x + player.facing * 32, player.y - 16, 12, "ember");
-        showToast(hits > 0 ? `Corte Amplo atingiu ${hits}!` : "Corte Amplo!", 1.4);
+        spawnSlash(player.x, player.y, player.facing, 102, "#7cc4fa", 3);
+        const hits = Inimigos.golpe(player, 140, 20 + prog.bonusAtk, 210);
+        if (hits > 0) hitStop = 0.04;
+        screenShake = 5;
+        spawnBurst(player.x + player.facing * 32, player.y - 16, 14, "ember");
+        showToast(hits > 0 ? `Corte do Juramento libertou ${hits} ecos!` : "Corte do Juramento!", 1.4);
       } else if (sk.id === "pulso") {
-        const cura = 22 + prog.level * 4;
+        const cura = 24 + prog.level * 4;
         player.hp = Math.min(player.maxHp, player.hp + cura);
-        const hits = Inimigos.golpe(player, 115, 10 + Math.round(prog.bonusAtk * 0.5), 140);
-        spawnBurst(player.x, player.y - 14, 14, "dust");
-        showToast(`Pulso Vital: +${cura} HP${hits ? ` e ${hits} atingidos` : ""}`, 1.8);
+        const hits = Inimigos.golpe(player, 120, 12 + Math.round(prog.bonusAtk * 0.6), 160);
+        spawnBurst(player.x, player.y - 14, 16, "ember");
+        showToast(`Chama do Gabinete: +${cura} Vigor${hits ? ` e ${hits} atingidos` : ""}`, 1.8);
       } else if (sk.id === "passo") {
-        const dashX = player.facing * 125;
-        if (!collides(player.x + dashX, player.y)) player.x += dashX;
-        spawnSlash(player.x, player.y, player.facing, 78, "#bfe5ff");
-        const hits = Inimigos.golpe(player, 95, 15 + prog.bonusAtk, 210);
-        spawnBurst(player.x, player.y - 14, 12, "dust");
-        showToast(hits ? `Passo Relâmpago acertou ${hits}!` : "Passo Relâmpago!", 1.4);
+        const step = player.facing * 34;
+        for (let s = 0; s < 4; s++) {
+          if (!collides(player.x + step, player.y)) {
+            spawnAfterImage(player.x, player.y, player.facing);
+            player.x += step;
+          }
+        }
+        player.invuln = 0.35;
+        spawnSlash(player.x, player.y, player.facing, 84, "#bfe5ff", 2);
+        const hits = Inimigos.golpe(player, 105, 17 + prog.bonusAtk, 220);
+        spawnBurst(player.x, player.y - 14, 14, "dust");
+        showToast(hits ? `Passo do Encantado acertou ${hits}!` : "Passo do Encantado!", 1.4);
       }
       renderSkillButtonLabel();
+    }
+
+    function triggerDash() {
+      if (activeDialog || dead || prog.dashCd > 0) return;
+      prog.dashCd = 1.05;
+      player.invuln = 0.28;
+      player.target = null;
+      player.pendingSpot = null;
+      const dirX = (joy.active && Math.abs(joy.x) > 0.15) ? Math.sign(joy.x) : player.facing;
+      const dirY = (joy.active && Math.abs(joy.y) > 0.15) ? joy.y : 0;
+      const mag = Math.hypot(dirX, dirY) || 1;
+      const ux = dirX / mag;
+      const uy = dirY / mag;
+      if (ux < -0.1) player.facing = -1;
+      if (ux > 0.1) player.facing = 1;
+
+      for (let step = 0; step < 4; step++) {
+        spawnAfterImage(player.x, player.y, player.facing);
+        if (!collides(player.x + ux * 24, player.y)) player.x += ux * 24;
+        if (!collides(player.x, player.y + uy * 24)) player.y += uy * 24;
+      }
+      spawnBurst(player.x, player.y - 10, 7, "dust");
     }
 
     function updateParticles(dt) {
@@ -1042,115 +1101,25 @@
 
     function drawCanopiesAbove() {}
 
-    function detectFramesByRow(imgData, width, height) {
-      const d = imgData.data;
-      const THRESHOLD = 18;
-
-      function isSpritePixel(x, y) {
-        const idx = (y * width + x) * 4;
-        return d[idx + 3] > 20 && (d[idx] > THRESHOLD || d[idx + 1] > THRESHOLD || d[idx + 2] > THRESHOLD);
-      }
-
-      const rowHasPixel = new Array(height).fill(false);
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          if (isSpritePixel(x, y)) { rowHasPixel[y] = true; break; }
-        }
-      }
-
-      const bands = [];
-      let startY = null;
-      for (let y = 0; y < height; y++) {
-        if (rowHasPixel[y] && startY === null) {
-          startY = y;
-        } else if (!rowHasPixel[y] && startY !== null) {
-          if (y - startY >= 12) bands.push({ top: startY, bottom: y - 1 });
-          startY = null;
-        }
-      }
-      if (startY !== null && height - startY >= 12) {
-        bands.push({ top: startY, bottom: height - 1 });
-      }
-
-      return bands.map(band => {
-        const colHasPixel = new Array(width).fill(false);
-        for (let x = 0; x < width; x++) {
-          for (let y = band.top; y <= band.bottom; y++) {
-            if (isSpritePixel(x, y)) { colHasPixel[x] = true; break; }
-          }
-        }
-
-        const frames = [];
-        let startX = null;
-        let gap = 0;
-        const push = (sx, ex) => {
-          if (ex - sx >= 8) {
-            const x0 = Math.max(0, sx - 2);
-            const y0 = Math.max(0, band.top - 2);
-            const x1 = Math.min(width, ex + 2);
-            const y1 = Math.min(height, band.bottom + 2);
-            frames.push({ x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) });
-          }
-        };
-
-        for (let x = 0; x < width; x++) {
-          if (colHasPixel[x]) {
-            if (startX === null) startX = x;
-            gap = 0;
-          } else if (startX !== null) {
-            gap++;
-            if (gap > 2) {
-              push(startX, x - gap);
-              startX = null;
-              gap = 0;
-            }
-          }
-        }
-        if (startX !== null) push(startX, Math.max(startX, width - 1 - gap));
-        return frames;
-      });
-    }
-
-    const rawSheet = new Image();
-    rawSheet.crossOrigin = "anonymous";
-    rawSheet.onload = () => {
-      try {
-        const off = document.createElement("canvas");
-        off.width = rawSheet.naturalWidth;
-        off.height = rawSheet.naturalHeight;
-        const octx = off.getContext("2d");
-        octx.drawImage(rawSheet, 0, 0);
-
-        const imgData = octx.getImageData(0, 0, off.width, off.height);
-        rowFrames = detectFramesByRow(imgData, off.width, off.height);
-
-        const d = imgData.data;
-        for (let i = 0; i < d.length; i += 4) {
-          if (d[i] < 14 && d[i + 1] < 14 && d[i + 2] < 14) d[i + 3] = 0;
-        }
-        octx.putImageData(imgData, 0, 0);
-        cleanSheet = off;
-      } catch (err) {
-        sheetError = true;
-      }
-    };
-    rawSheet.onerror = () => { sheetError = true; };
-    rawSheet.src = encodeURI(SPRITE_FILE);
-
+    // ---------- Luiz em estilo Stickman Sombrio (inspirado em Stickman Master + lore) ----------
     const animConfig = {
-      idle:   { row: 0, fps: 5,   loop: true },
-      walk:   { row: 1, fps: 7,   loop: true },
-      run:    { row: 2, fps: 9.5, loop: true },
-      crouch: { row: 3, fps: 7,   loop: false },
-      attack: { row: 5, fps: 10,  loop: false }
+      idle:   { duration: 1.2, loop: true },
+      walk:   { duration: 0.52, loop: true },
+      run:    { duration: 0.32, loop: true },
+      crouch: { duration: 0.35, loop: false },
+      attack: { duration: 0.24, loop: false }
     };
 
     const player = {
       x: 615, y: 575, r: 14,
-      walkSpeed: 118, runSpeed: 185,
+      walkSpeed: 128, runSpeed: 204,
       vx: 0, vy: 0,
       facing: 1, state: "idle",
-      frameIndex: 0, frameTimer: 0,
+      animTime: 0,
+      comboStep: 1,
+      comboWindow: 0,
+      queuedAttack: false,
+      invuln: 0,
       target: null, pendingSpot: null,
       targetHeightPx: 68,
       hp: 100, maxHp: 100,
@@ -1167,10 +1136,10 @@
     ];
 
     const hotspots = [
-      { nome: "Ruína com telhado", x: 310, y: 265, radius: 55, viewBox: [0.05, 0.15, 0.35, 0.45], visited: false, msg: "As paredes de taipa e pedra guardam marcas antigas. Há uma passagem entre os escombros." },
-      { nome: "Grande árvore central", x: 750, y: 425, radius: 65, viewBox: [0.35, 0.2, 0.4, 0.5], visited: false, msg: "As raízes profundas se espalham pela terra batida no centro das trilhas." },
+      { nome: "Ruína com telhado", x: 310, y: 265, radius: 55, viewBox: [0.05, 0.15, 0.35, 0.45], visited: false, msg: "As paredes de taipa e pedra guardam registros do Real Gabinete. Há uma passagem entre os escombros." },
+      { nome: "Grande árvore central", x: 750, y: 425, radius: 65, viewBox: [0.35, 0.2, 0.4, 0.5], visited: false, msg: "As raízes profundas prendem promessas antigas sob a terra batida no centro das trilhas." },
       { nome: "Portão e roda de carroça", x: 430, y: 575, radius: 55, viewBox: [0.2, 0.5, 0.35, 0.45], visited: false, msg: "O portão de madeira encosta no muro de pedra ao lado de uma roda antiga." },
-      { nome: "Muros em ruínas", x: 1030, y: 615, radius: 60, viewBox: [0.6, 0.5, 0.38, 0.48], visited: false, msg: "Restos de vigas e pedras soltas indicam uma antiga construção ali." }
+      { nome: "Muros em ruínas", x: 1030, y: 615, radius: 60, viewBox: [0.6, 0.5, 0.38, 0.48], visited: false, msg: "Restos de vigas e pedras soltas indicam onde o selo foi rompido." }
     ];
 
     function spawnEnemies() {
@@ -1191,7 +1160,7 @@
       hpFill.style.width = Math.max(0, 100 * player.hp / player.maxHp) + "%";
       hpFill.style.background = player.hp > 30 ? "#6fbf73" : "#e05347";
       xpFill.style.width = Math.max(0, Math.min(100, 100 * prog.xp / prog.xpNext)) + "%";
-      t1.textContent = `Nv ${prog.level} · Frag ${prog.xp}/${prog.xpNext} · Libertados ${defeated}`;
+      t1.textContent = `Elo ${prog.level} · Frag ${prog.xp}/${prog.xpNext} · Libertados ${defeated}`;
       const sk = SKILLS[prog.selectedSkill] || SKILLS[0];
       t2.textContent = `${sk.nome} (+${prog.bonusAtk} ATK)`;
 
@@ -1211,9 +1180,11 @@
       defeated = 0;
       hurtFlash = 0;
       screenShake = 0;
+      hitStop = 0;
       fragments.length = 0;
       slashEffects.length = 0;
       damagePopups.length = 0;
+      afterImages.length = 0;
       hotspots.forEach(h => { h.visited = false; });
       resetJoystick();
       prog.level = 1;
@@ -1221,6 +1192,7 @@
       prog.xpNext = 8;
       prog.totalFrags = 0;
       prog.skillCd = 0;
+      prog.dashCd = 0;
       prog.selectedSkill = 0;
       prog.unlocked = ["corte"];
       prog.bonusAtk = 0;
@@ -1230,6 +1202,10 @@
       player.vy = 0;
       player.maxHp = 100;
       player.hp = 100;
+      player.invuln = 0;
+      player.comboStep = 1;
+      player.comboWindow = 0;
+      player.queuedAttack = false;
       player.target = null;
       player.pendingSpot = null;
       player.hitDone = false;
@@ -1240,21 +1216,21 @@
       syncHtmlHud();
       clearInterval(hudIntervalId);
       hudIntervalId = setInterval(syncHtmlHud, 150);
-      showToast("Nova tentativa iniciada", 1.5);
+      showToast("Luiz retoma o juramento", 1.5);
     }
 
     Inimigos.aoAcertarInimigo = (e, dano) => {
-      spawnDamagePopup(e.x, e.y - e.t.altura - 14, dano, "#ffe29e");
+      spawnDamagePopup(e.x, e.y - e.t.altura - 14, dano, player.comboStep === 3 ? "#7cc4fa" : "#ffe29e");
     };
 
     Inimigos.aoAcertarJogador = (e) => {
       hurtFlash = 0.25;
       screenShake = 5;
       spawnBurst(player.x, player.y - 12, 8, "ember");
-      showToast(`${e.t.nome} te atingiu!`, 1.1);
+      showToast(`${e.t.nome} cobrou o peso!`, 1.1);
       if (player.hp <= 0 && !dead) {
         dead = true;
-        openDialog("Luiz caiu. O peso foi demais por agora. Toque em Fechar para tentar novamente.");
+        openDialog("Luiz cedeu ao peso das promessas. Toque em Fechar para retomar a jornada.");
       }
     };
 
@@ -1264,12 +1240,12 @@
       const qtd = e.t.frag || 2;
       spawnFragments(e.x, e.y, qtd);
       spawnBurst(e.x, e.y - 16, 12, "ember");
-      showToast(`${e.t.nome} libertado! +${qtd} fragmentos • Renasce em ${e.t.respawn || 12}s`, 2.4);
+      showToast(`${e.t.nome} libertado! +${qtd} fragmentos • Retorna em ${e.t.respawn || 12}s`, 2.4);
     };
 
     Inimigos.aoRenascer = (e) => {
       spawnBurst(e.x, e.y - 14, 10, "dust");
-      showToast(`${e.t.nome} retornou ao cenário`, 1.8);
+      showToast(`${e.t.nome} manifestou-se novamente`, 1.8);
     };
 
     spawnEnemies();
@@ -1279,29 +1255,44 @@
     const keys = {};
     let activeDialog = false;
     let runToggle = false;
-    let crouchHold = false;
-
-    function getFramesForState(stateName) {
-      const cfg = animConfig[stateName] || animConfig.idle;
-      if (rowFrames[cfg.row] && rowFrames[cfg.row].length) return rowFrames[cfg.row];
-      return rowFrames[0] || [];
-    }
 
     function setState(newState) {
       if (player.state === newState) return;
       player.state = newState;
-      player.frameIndex = 0;
-      player.frameTimer = 0;
+      player.animTime = 0;
+    }
+
+    function startComboHit(step) {
+      player.comboStep = step;
+      player.comboWindow = 0.62;
+      player.queuedAttack = false;
+      player.hitDone = false;
+      setState("attack");
+
+      // Avanço curto de combate estilo Stickman Master
+      const lunge = step === 3 ? 16 : 9;
+      if (!collides(player.x + player.facing * lunge, player.y)) {
+        player.x += player.facing * lunge;
+      }
+
+      const slashColor = step === 3 ? "#7cc4fa" : (step === 2 ? "#ffd27d" : "#ffe29e");
+      const slashRadius = step === 3 ? 78 : 64;
+      spawnSlash(player.x, player.y, player.facing, slashRadius, slashColor, step);
+      spawnBurst(player.x + player.facing * 24, player.y - 16, 5, "dust");
     }
 
     function triggerAttack() {
-      if (activeDialog || dead || player.state === "attack") return;
+      if (activeDialog || dead) return;
       player.target = null;
       player.pendingSpot = null;
-      player.hitDone = false;
-      setState("attack");
-      spawnSlash(player.x, player.y, player.facing, 64, "#ffe29e");
-      spawnBurst(player.x + player.facing * 24, player.y - 16, 5, "dust");
+
+      if (player.state === "attack") {
+        if (player.animTime > 0.09) player.queuedAttack = true;
+        return;
+      }
+
+      const nextStep = player.comboWindow > 0 ? ((player.comboStep % 3) + 1) : 1;
+      startComboHit(nextStep);
     }
 
     btnRun.addEventListener("click", (e) => {
@@ -1311,20 +1302,10 @@
       btnRun.classList.toggle("active", runToggle);
     });
 
-    btnCrouch.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
+    btnDash.addEventListener("click", (e) => {
       e.stopPropagation();
-      crouchHold = true;
-      player.target = null;
-      btnCrouch.classList.add("active");
+      triggerDash();
     });
-
-    const releaseCrouch = () => {
-      crouchHold = false;
-      btnCrouch.classList.remove("active");
-    };
-    window.addEventListener("pointerup", releaseCrouch);
-    window.addEventListener("pointercancel", releaseCrouch);
 
     btnCycleSkill.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1362,12 +1343,13 @@
       if (k === "g") DEBUG = !DEBUG;
       else if (k === "e") checkNearbyHotspot(true);
       else if (k === "q") useSkill();
+      else if (k === "k" || k === "l") triggerDash();
       else if (k === "1" || k === "2" || k === "3") {
         const idx = Number(k) - 1;
         if (SKILLS[idx]) {
           prog.selectedSkill = idx;
           renderSkillButtonLabel();
-          showToast(`Habilidade selecionada: ${SKILLS[idx].nome}`, 1.2);
+          showToast(`Selo selecionado: ${SKILLS[idx].nome}`, 1.2);
         }
       } else if (e.code === "Space") {
         e.preventDefault();
@@ -1470,7 +1452,7 @@
     function checkNearbyHotspot(notifyIfNone = false) {
       const near = hotspots.find(h => Math.hypot(player.x - h.x, player.y - h.y) <= 135);
       if (near) openDialog(`${near.nome}: ${near.msg}`, near);
-      else if (notifyIfNone) showToast("Aproxime-se de um ponto amarelo para interagir");
+      else if (notifyIfNone) showToast("Aproxime-se de um marco dourado para inspecionar");
     }
 
     function collides(nx, ny) {
@@ -1487,7 +1469,7 @@
     }
 
     function moveSmooth(targetVx, targetVy, dt) {
-      const blend = Math.min(1, dt * 11);
+      const blend = Math.min(1, dt * 13);
       player.vx += (targetVx - player.vx) * blend;
       player.vy += (targetVy - player.vy) * blend;
       const bx = player.x, by = player.y;
@@ -1498,35 +1480,39 @@
 
     function updateAnimation(dt) {
       const cfg = animConfig[player.state] || animConfig.idle;
-      const frames = getFramesForState(player.state);
-      if (!frames.length) {
-        if (player.state === "attack") {
-          player.frameTimer += dt;
-          if (player.frameTimer > 0.35) setState("idle");
-        }
-        return;
-      }
-
-      if (player.frameIndex >= frames.length) player.frameIndex = 0;
-
-      player.frameTimer += dt;
-      const interval = 1 / cfg.fps;
-
-      if (player.frameTimer >= interval) {
-        player.frameTimer -= interval;
-        player.frameIndex++;
-        if (player.frameIndex >= frames.length) {
-          if (cfg.loop) player.frameIndex = 0;
-          else if (player.state === "crouch") player.frameIndex = frames.length - 1;
-          else setState("idle");
+      player.animTime += dt;
+      if (player.animTime >= cfg.duration) {
+        if (cfg.loop) {
+          player.animTime %= cfg.duration;
+        } else if (player.state === "attack") {
+          if (player.queuedAttack) {
+            const nextStep = (player.comboStep % 3) + 1;
+            startComboHit(nextStep);
+          } else {
+            setState("idle");
+          }
+        } else {
+          player.animTime = cfg.duration;
         }
       }
     }
 
     function update(dt) {
+      if (hitStop > 0) {
+        hitStop = Math.max(0, hitStop - dt);
+        updateCombatEffects(dt * 0.4);
+        return;
+      }
+
       if (hurtFlash > 0) hurtFlash -= dt;
       if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 26);
       if (player.dustCd > 0) player.dustCd -= dt;
+      if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+      if (player.comboWindow > 0) player.comboWindow = Math.max(0, player.comboWindow - dt);
+      if (prog.dashCd > 0) {
+        prog.dashCd = Math.max(0, prog.dashCd - dt);
+        btnDash.style.opacity = prog.dashCd > 0 ? "0.6" : "1";
+      }
       if (prog.skillCd > 0) {
         prog.skillCd = Math.max(0, prog.skillCd - dt);
         updateSkillButtonLabel();
@@ -1547,12 +1533,16 @@
 
       if (player.state === "attack") {
         player.vx *= 0.8; player.vy *= 0.8;
-        const atFrame = rowFrames.length ? player.frameIndex >= 2 : player.frameTimer > 0.12;
-        if (!player.hitDone && atFrame) {
+        if (!player.hitDone && player.animTime >= 0.06) {
           player.hitDone = true;
-          const hits = Inimigos.golpe(player, 85, 12 + prog.bonusAtk, 145);
+          const mult = player.comboStep === 3 ? 1.55 : (player.comboStep === 2 ? 1.2 : 1.0);
+          const dmg = Math.round((12 + prog.bonusAtk) * mult);
+          const alcance = player.comboStep === 3 ? 98 : 86;
+          const kb = player.comboStep === 3 ? 210 : 140;
+          const hits = Inimigos.golpe(player, alcance, dmg, kb);
           if (hits > 0) {
-            screenShake = 3;
+            screenShake = player.comboStep === 3 ? 4.5 : 2.8;
+            if (player.comboStep === 3) hitStop = 0.032;
             spawnBurst(player.x + player.facing * 34, player.y - 18, 6, "ember");
           }
         }
@@ -1573,7 +1563,7 @@
       }
 
       const isRunning = Boolean(keys["shift"]) || runToggle;
-      const isCrouching = Boolean(keys["c"] || keys["control"]) || crouchHold;
+      const isCrouching = Boolean(keys["c"] || keys["control"]);
 
       if (vx !== 0 || vy !== 0) {
         player.target = null;
@@ -1650,33 +1640,133 @@
     }
 
     function drawPlayerEntity() {
+      // Sombra no solo
       ctx.beginPath();
       ctx.ellipse(player.x, player.y + 2, 16, 6, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
       ctx.fill();
 
-      const frames = getFramesForState(player.state);
-      if (!cleanSheet || !frames.length) {
-        ctx.beginPath();
-        ctx.arc(player.x, player.y - 12, player.r, 0, Math.PI * 2);
-        ctx.fillStyle = hurtFlash > 0 ? "#ffffff" : "#e05347";
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = "#1b140d";
-        ctx.stroke();
-        return;
+      const cfg = animConfig[player.state] || animConfig.idle;
+      const t = Math.min(1, player.animTime / cfg.duration);
+      const phase = (player.animTime / cfg.duration) * Math.PI * 2;
+
+      const crouchOffset = player.state === "crouch" ? 13 : Math.sin(phase) * (player.state === "idle" ? 1.5 : 2.5);
+      const hipY = -22 + crouchOffset;
+      const shoulderY = -43 + crouchOffset;
+      const headY = -55 + crouchOffset;
+
+      let legSwing = 0;
+      let armSwing = 0;
+      let swordAngle = -0.65;
+
+      if (player.state === "walk") {
+        legSwing = Math.sin(phase) * 11;
+        armSwing = -Math.sin(phase) * 9;
+      } else if (player.state === "run") {
+        legSwing = Math.sin(phase) * 17;
+        armSwing = -Math.sin(phase) * 15;
+      } else if (player.state === "crouch") {
+        legSwing = 7;
+        armSwing = 4;
+      } else if (player.state === "attack") {
+        const atkPhase = Math.sin(t * Math.PI);
+        legSwing = atkPhase * 9;
+        armSwing = -atkPhase * 13;
+        if (player.comboStep === 2) swordAngle = 1.0 - t * 2.3;
+        else if (player.comboStep === 3) swordAngle = -0.15 + atkPhase * 0.25;
+        else swordAngle = -1.25 + t * 2.45;
       }
 
-      const f = frames[Math.min(player.frameIndex, frames.length - 1)];
-      const ratio = f.w / f.h;
-      const drawH = player.targetHeightPx;
-      const drawW = drawH * ratio;
+      // Silhueta sombria de Luiz com brilho espiritual
+      const bodyFill = hurtFlash > 0 ? "#ff7b6b" : "#1a1512";
+      const rimColor = player.invuln > 0 ? "#8ce0a8" : (player.state === "attack" ? "#ffe29e" : "#c8a97e");
 
       ctx.save();
-      if (hurtFlash > 0) ctx.globalAlpha = 0.6;
+      if (player.invuln > 0) ctx.globalAlpha = 0.78;
       ctx.translate(player.x, player.y);
       ctx.scale(player.facing, 1);
-      ctx.drawImage(cleanSheet, f.x, f.y, f.w, f.h, -drawW * 0.5, -drawH + 2, drawW, drawH);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Cachecol / manto esvoaçante de Luiz
+      const scarfWave = Math.sin(worldTime * 8 + player.x * 0.05) * 3;
+      ctx.strokeStyle = "#8c3b2b";
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(-2, shoulderY + 1);
+      ctx.quadraticCurveTo(-13, shoulderY + 5 + scarfWave, -21, shoulderY + 11 - scarfWave);
+      ctx.stroke();
+
+      function drawLimb(x1, y1, x2, y2, width) {
+        ctx.strokeStyle = rimColor;
+        ctx.lineWidth = width + 2.4;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = bodyFill;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      // Perna de trás e braço de trás
+      drawLimb(0, hipY, -legSwing * 0.85, -2 + (player.state === "crouch" ? 3 : 0), 4.2);
+      drawLimb(0, shoulderY + 2, -armSwing * 0.75, hipY + 3, 3.8);
+
+      // Tronco
+      drawLimb(0, hipY, 0, shoulderY, 5);
+
+      // Livro das Promessas preso ao cinto
+      ctx.fillStyle = "#6e4726";
+      ctx.strokeStyle = "#e0b458";
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(-7, hipY - 4, 6, 8);
+      ctx.strokeRect(-7, hipY - 4, 6, 8);
+
+      // Perna da frente
+      drawLimb(0, hipY, legSwing, -2 + (player.state === "crouch" ? 3 : 0), 4.4);
+
+      // Braço da frente + lâmina espiritual
+      const handX = 8 + armSwing * 0.65;
+      const handY = hipY + 1 - Math.abs(armSwing) * 0.25;
+      drawLimb(0, shoulderY + 2, handX, handY, 4);
+
+      const bladeLen = player.state === "attack" ? (player.comboStep === 3 ? 28 : 24) : 19;
+      const bx = handX + Math.cos(swordAngle) * bladeLen;
+      const by = handY + Math.sin(swordAngle) * bladeLen;
+      ctx.strokeStyle = "#120f0c";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(handX, handY);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+
+      ctx.strokeStyle = player.comboStep === 3 && player.state === "attack" ? "#7cc4fa" : "#ffe29e";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(handX, handY);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+
+      // Cabeça Stickman Sombria
+      ctx.beginPath();
+      ctx.arc(2, headY, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = bodyFill;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = rimColor;
+      ctx.stroke();
+
+      // Olho luminoso de Luiz
+      ctx.fillStyle = "#ffe29e";
+      ctx.beginPath();
+      ctx.arc(5.2, headY - 1, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.restore();
     }
 
@@ -1895,16 +1985,15 @@
 
       const info = [];
       if (bgError) info.push(`Erro ao carregar '${MAP_FILE}'`);
-      if (sheetError) info.push(`Erro ao processar '${SPRITE_FILE}'`);
       if (Inimigos.IMG.complete && !Inimigos.IMG.naturalWidth) info.push("Erro ao carregar 'criaturas.png'");
       if (DEBUG) {
-        info.push(`Pos: ${Math.round(player.x)},${Math.round(player.y)} | LV: ${prog.level} | Ação: ${player.state}`);
+        info.push(`Pos: ${Math.round(player.x)},${Math.round(player.y)} | Elo: ${prog.level} | Combo: ${player.comboStep}`);
       }
       statusEl.textContent = info.join(" • ");
     }
 
     Object.assign(window, {
-      player, prog, SKILLS, useSkill, showToast, updateSkillButtonLabel
+      player, prog, SKILLS, useSkill, triggerDash, showToast, updateSkillButtonLabel
     });
 
     let last = performance.now();
