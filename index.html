@@ -1,2010 +1,674 @@
+html
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>O Peso das Promessas — Crônicas de Luiz</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>O Peso das Promessas - RPG</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      background: #120f0c;
-      color: #f3ead8;
-      font-family: system-ui, -apple-system, sans-serif;
+      background: #0a0a0f;
       display: flex;
-      flex-direction: column;
-      align-items: center;
       justify-content: center;
-      min-height: 100dvh;
-      padding: 8px;
-      gap: 6px;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Georgia', serif;
     }
-    .game-wrap { position: relative; width: 100%; max-width: 1120px; aspect-ratio: 16 / 9; }
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 1200px;
+      max-height: 700px;
+      overflow: hidden;
+      background: #000;
+    }
     canvas {
-      width: 100%; height: 100%; display: block;
-      border: 2px solid #785c3b; border-radius: 8px; background: #2d231a;
-      touch-action: none; image-rendering: pixelated;
-    }
-    .hud-top { font-size: 12px; opacity: 0.92; text-align: center; }
-    #status-msg { color: #ffcf70; font-size: 11px; text-align: center; min-height: 15px; }
-
-    /* Controles externos sob o jogo */
-    #ctl {
-      width: 100%; max-width: 1120px;
-      display: flex; gap: 12px; align-items: center; justify-content: space-between;
-      padding: 4px 2px;
-    }
-    .joystick-zone {
-      position: relative; flex: 0 0 auto;
-      width: 118px; height: 118px;
-      border-radius: 50%;
-      background: rgba(24, 19, 14, 0.78);
-      border: 1.5px solid rgba(180, 141, 90, 0.8);
-      pointer-events: auto;
+      display: block;
+      width: 100%;
+      height: 100%;
       touch-action: none;
     }
-    .joystick-knob {
+    #controls {
       position: absolute;
-      left: 50%; top: 50%;
-      width: 46px; height: 46px;
-      margin-left: -23px; margin-top: -23px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #d6b07a, #7c5c36);
-      border: 1.5px solid #f3ead8;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+      bottom: 15px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 20px;
       pointer-events: none;
-      transform: translate(0px, 0px);
+      z-index: 5;
     }
-
-    .mobile-controls {
-      flex: 1;
-      display: flex; flex-direction: column; gap: 8px;
-      justify-content: center;
+    .control-group {
+      display: flex;
+      gap: 15px;
       pointer-events: auto;
     }
-    .btn-group { display: flex; gap: 6px; pointer-events: auto; flex-wrap: wrap; max-width: 100%; justify-content: flex-start; }
-    .btn-group.right { justify-content: flex-start; }
-    .ctrl-btn {
-      background: rgba(32, 25, 18, 0.94); color: #f3ead8;
-      border: 1.5px solid #9c7a50; border-radius: 10px;
-      padding: 11px 13px; font-size: 13px; font-weight: 600;
-      touch-action: none; cursor: pointer;
+    .btn {
+      width: 65px;
+      height: 65px;
+      border-radius: 50%;
+      background: rgba(40, 30, 20, 0.8);
+      border: 2px solid rgba(200, 180, 140, 0.6);
+      color: #e8dcc8;
+      font-size: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      backdrop-filter: blur(4px);
+      font-weight: bold;
+      text-align: center;
     }
-    .ctrl-btn:active, .ctrl-btn.active { background: rgba(140, 109, 70, 0.95); }
-    .ctrl-btn.interact { border-color: #e0b458; color: #ffe29e; }
-    .ctrl-btn.skill { border-color: #7cc4fa; color: #bfe5ff; }
-    .ctrl-btn.cycle { border-color: #b79ced; color: #e4d8ff; }
-    .ctrl-btn.dash { border-color: #8ce0a8; color: #c7f7d6; }
-    .ctrl-btn.atk { border-color: #f29d52; color: #ffd9b3; }
-
-    /* HUD HTML */
-    #hud2 {
-      position: absolute; top: 6px; left: 6px; right: 6px;
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
-      pointer-events: none; z-index: 4;
-      font: 600 12px system-ui, sans-serif; color: #f3ead8;
-    }
-    #hud2 .box {
-      background: rgba(18, 15, 12, 0.82);
-      border: 1px solid rgba(156, 122, 80, 0.5);
-      border-radius: 6px; padding: 6px 8px; line-height: 1.35;
-    }
-    #hud2 .bar { height: 7px; border-radius: 3px; background: #3a2a1e; margin-bottom: 4px; overflow: hidden; }
-    #hud2 .bar i { display: block; height: 100%; width: 0; }
-    #hp-fill { background: #6fbf73; }
-    #xp-fill { background: #7cc4fa; }
-    #hud-left { min-width: 158px; max-width: 60%; }
-    #hud-right { color: #ffcf70; display: none; }
-
-    #toast2 {
-      position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
-      max-width: 92%; text-align: center;
-      background: rgba(18, 15, 12, 0.92); border: 1px solid #b48d5a; color: #ffe29e;
-      border-radius: 8px; padding: 7px 12px;
-      font: 600 13px system-ui, sans-serif;
-      opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 8;
+    .btn:active { background: rgba(200, 180, 140, 0.5); transform: scale(0.95); }
+    .btn-attack { background: rgba(150, 40, 40, 0.8); border-color: rgba(255, 100, 100, 0.8); }
+    .btn-interact { background: rgba(40, 100, 150, 0.8); border-color: rgba(100, 180, 255, 0.8); }
+    
+    #hud {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      color: #e8dcc8;
+      font-size: 14px;
+      pointer-events: none;
+      text-shadow: 0 0 5px rgba(0,0,0,0.9);
+      background: rgba(0,0,0,0.6);
+      padding: 10px;
+      border-radius: 8px;
+      border-left: 3px solid #c8b48c;
+      z-index: 5;
     }
 
-    #dialog {
-      position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
-      display: none; width: min(92%, 680px);
-      background: rgba(24, 19, 14, 0.97); border: 1.5px solid #b48d5a; border-radius: 8px;
-      padding: 12px 14px; line-height: 1.45; font-size: 14px; z-index: 10;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
-    }
-    .dialog-body { display: flex; gap: 12px; align-items: center; }
-    #dialog-preview {
-      width: 132px; height: 76px; flex: 0 0 auto;
-      border-radius: 6px; border: 1px solid #7d613e;
-      background: #221b15; image-rendering: pixelated;
+    /* ESTILO DO DIÁLOGO */
+    #dialogue-container {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 220px;
+      background: linear-gradient(to top, rgba(10, 10, 10, 0.98), rgba(30, 25, 20, 0.95));
+      border-top: 3px solid #8c7853;
       display: none;
+      z-index: 10;
+      padding: 20px;
+      color: #f0e6d2;
+      box-shadow: 0 -5px 20px rgba(0,0,0,0.8);
     }
-    #dialog-text { flex: 1; }
-    #dialog button {
-      margin-top: 10px; background: #8c6d46; color: #fff; border: none;
-      padding: 7px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;
+
+    .char-portrait {
+      position: absolute;
+      bottom: 0;
+      height: 450px;
+      width: auto;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      opacity: 0;
+      transform: translateY(20px);
+      z-index: 11;
     }
+    
+    .char-portrait img {
+      height: 100%;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0px 0px 15px rgba(0,0,0,0.9));
+      mix-blend-mode: multiply; 
+    }
+
+    .char-portrait.active { opacity: 1; transform: translateY(0); }
+    #portrait-left { left: 0px; }
+    #portrait-right { right: 0px; }
+    
+    .dialogue-text-box {
+      position: absolute;
+      left: 20%;
+      right: 20%;
+      top: 25px;
+      bottom: 25px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      z-index: 12;
+    }
+    
+    .speaker-name {
+      font-size: 20px;
+      font-weight: bold;
+      color: #d4b86a;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      text-shadow: 2px 2px 4px #000;
+      border-bottom: 1px solid rgba(212, 184, 106, 0.3);
+      padding-bottom: 5px;
+      display: inline-block;
+    }
+    
+    .dialogue-text { font-size: 18px; line-height: 1.4; text-shadow: 2px 2px 4px #000; }
+    
+    .continue-btn {
+      position: absolute;
+      bottom: 15px;
+      right: 25px;
+      background: none;
+      border: none;
+      color: #d4b86a;
+      font-size: 28px;
+      cursor: pointer;
+      animation: bounce 1s infinite alternate;
+      text-shadow: 0 0 5px #000;
+      z-index: 12;
+    }
+    
+    @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(8px); } }
+    .dialogue-active #controls, .dialogue-active #hud { display: none; }
   </style>
 </head>
 <body>
-  <div class="hud-top">Joystick p/ andar • Combo 3x no Atacar • Esquiva Sombria • WASD / Shift / E / Espaço / Q / K</div>
-  <div id="status-msg"></div>
-
-  <div class="game-wrap" id="game-wrap">
-    <canvas id="game" width="1280" height="720"></canvas>
-
-    <div id="hud2">
-      <div class="box" id="hud-left">
-        <div class="bar"><i id="hp-fill"></i></div>
-        <div class="bar"><i id="xp-fill"></i></div>
-        <div id="hud-t1"></div>
-        <div id="hud-t2" style="color:#bfe5ff"></div>
-      </div>
-      <div class="box" id="hud-right"></div>
+  <div id="game-container">
+    <canvas id="game"></canvas>
+    
+    <div id="hud">
+      <div style="font-weight: bold; margin-bottom: 5px;">Luiz — Mediador</div>
+      <div id="status">Investigando...</div>
+      <div style="margin-top: 5px; color: #ff6b6b;">Vida: <span id="hp-text">100</span>/100</div>
     </div>
 
-    <div id="toast2"></div>
-
-    <div id="dialog">
-      <div class="dialog-body">
-        <canvas id="dialog-preview" width="132" height="76"></canvas>
-        <div id="dialog-text"></div>
+    <div id="controls">
+      <div class="control-group">
+        <div class="btn" id="btn-left">◀</div>
+        <div class="btn" id="btn-right">▶</div>
       </div>
-      <button id="dialog-close">Fechar</button>
-    </div>
-  </div>
-
-  <div id="ctl">
-    <div class="joystick-zone" id="joystick-zone" aria-label="Joystick de movimento">
-      <div class="joystick-knob" id="joystick-knob"></div>
+      <div class="control-group">
+        <div class="btn btn-attack" id="btn-action">Atacar</div>
+        <div class="btn btn-interact" id="btn-interact">Interagir</div>
+      </div>
     </div>
 
-    <div class="mobile-controls">
-      <div class="btn-group">
-        <button class="ctrl-btn" id="btn-run" type="button">Correr: OFF</button>
-        <button class="ctrl-btn dash" id="btn-dash" type="button">Esquiva</button>
-        <button class="ctrl-btn cycle" id="btn-cycle-skill" type="button">Trocar Selo</button>
-        <button class="ctrl-btn skill" id="btn-skill" type="button">Selo</button>
+    <div id="dialogue-container">
+      <div class="char-portrait" id="portrait-left">
+        <img src="luiz_dialogo.png" alt="Luiz"> 
       </div>
-      <div class="btn-group right">
-        <button class="ctrl-btn interact" id="btn-interact" type="button">Inspecionar</button>
-        <button class="ctrl-btn atk" id="btn-attack" type="button">Atacar</button>
+      <div class="char-portrait" id="portrait-right">
+        <img src="" id="img-entidade" alt="Entidade">
       </div>
+      <div class="dialogue-text-box">
+        <div class="speaker-name" id="speaker-name">Luiz</div>
+        <div class="dialogue-text" id="dialogue-text">...</div>
+      </div>
+      <button class="continue-btn" id="btn-continue">▼</button>
     </div>
   </div>
 
   <script>
-    // ---------- Módulo de Criaturas Encantadas (criaturas.png) ----------
-    const Inimigos = (() => {
-      const ATLAS = {
-        serpente: {
-          anim: {
-            idle:  { f: [[20,12,131,151],[161,17,116,147],[287,14,108,145],[401,18,107,141],[518,17,108,141],[640,20,146,135]], fps: 3.0, loop: true },
-            atk:   { f: [[13,179,107,117],[120,188,139,108],[259,177,187,113],[446,175,144,113],[590,176,194,114]], fps: 5.0, loop: false },
-            move:  { f: [[13,296,181,138],[194,307,179,122],[373,303,169,125],[549,305,239,122]], fps: 3.5, loop: true },
-            morte: { f: [[12,432,152,84],[167,442,121,74],[295,452,216,64],[517,470,146,46],[667,472,119,43]], fps: 4.0, loop: false }
-          },
-          olha: -1, refH: 143
-        },
-        jacare: {
-          anim: {
-            idle:  { f: [[12,524,153,188],[165,524,135,185],[300,547,138,163],[438,543,127,166],[565,549,167,158]], fps: 2.5, loop: true },
-            atk:   { f: [[11,712,151,157],[162,713,138,157],[300,714,138,156],[438,716,137,154],[575,716,226,154]], fps: 4.5, loop: false },
-            move:  { f: [[12,524,153,188],[165,524,135,185],[300,547,138,163],[438,543,127,166],[565,549,167,158]], fps: 3.0, loop: true },
-            esp:   { f: [[10,875,155,134],[165,870,150,138],[315,870,125,138],[440,870,167,138]], fps: 4.0, loop: false },
-            morte: { f: [[607,870,191,136]], fps: 3.0, loop: false }
-          },
-          olha: 1, refH: 166
-        },
-        cavaleiro: {
-          anim: {
-            idle:  { f: [[826,9,149,159],[985,9,140,162]], fps: 2.5, loop: true },
-            move:  { f: [[812,175,144,152],[958,175,146,152],[1115,175,150,152],[1268,184,110,143],[1378,175,137,150]], fps: 4.5, loop: true },
-            atk:   { f: [[803,335,151,146],[960,335,141,146],[1104,336,144,142],[1248,342,171,135],[1419,333,111,149]], fps: 5.5, loop: false },
-            morte: { f: [[810,497,123,95],[947,496,125,98],[1100,513,140,72],[1247,519,134,73],[1389,531,137,65]], fps: 4.0, loop: false }
-          },
-          olha: 1, refH: 160
-        },
-        saci: {
-          anim: {
-            idle:  { f: [[815,626,104,124],[932,634,90,118],[1022,625,118,126]], fps: 2.8, loop: true },
-            move:  { f: [[815,626,104,124],[932,634,90,118],[1022,625,118,126],[1163,625,96,122],[1274,629,117,121],[1405,627,120,133]], fps: 4.0, loop: true },
-            atk:   { f: [[800,776,139,123],[948,771,121,137],[1077,774,163,134],[1249,767,150,141],[1407,789,119,118]], fps: 5.5, loop: false },
-            esp:   { f: [[815,916,166,98],[981,908,126,105],[1110,908,121,105]], fps: 4.5, loop: false },
-            morte: { f: [[1245,908,126,102],[1384,938,126,68]], fps: 3.5, loop: false }
-          },
-          olha: 1, refH: 124
-        }
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const hudHp = document.getElementById('hp-text');
+    const hudStatus = document.getElementById('status');
+    
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // ============================================
+    // CARREGAMENTO
+    // ============================================
+    const images = {};
+    let loaded = 0;
+    const toLoad = 3; 
+
+    function loadImage(key, src) {
+      const img = new Image();
+      img.src = src;
+      img.onload = () => { 
+        console.log("Carregou com sucesso: " + src);
+        images[key] = img; 
+        loaded++; 
+        checkLoad(); 
       };
-
-      const IMG = new Image();
-      IMG.crossOrigin = "anonymous";
-      IMG.src = "criaturas.png";
-
-      const TIPOS = {
-        boitata:   { sheet: "serpente",  nome: "Boitatá",          hp: 60, vel: 44, alc: 92,  dano: 7,  cd: 2.1, altura: 90,  hit: 2, ronda: 145, frag: 3, respawn: 11 },
-        jacare:    { sheet: "jacare",    nome: "Cuca-Jacaré",      hp: 55, vel: 30, alc: 185, dano: 6,  cd: 2.6, altura: 100, hit: 4, ronda: 110, frag: 3, respawn: 13 },
-        cavaleiro: { sheet: "cavaleiro", nome: "Guarda do Selo",   hp: 82, vel: 68, alc: 78,  dano: 9,  cd: 2.2, altura: 100, hit: 3, ronda: 155, frag: 4, respawn: 14 },
-        saci:      { sheet: "saci",      nome: "Saci-Pererê",      hp: 36, vel: 80, alc: 64,  dano: 5,  cd: 1.7, altura: 70,  hit: 1, ronda: 165, frag: 2, respawn: 10 }
+      img.onerror = () => { 
+        console.warn("ERRO: Imagem não encontrada -> " + src); 
+        loaded++; 
+        checkLoad(); 
       };
+    }
+    
+    function checkLoad() { if (loaded >= toLoad) initGame(); }
 
-      const lista = [];
-      const filaRespawn = [];
-      const API = { lista, filaRespawn, aggro: 265, aoAcertarJogador: null, aoDerrotar: null, aoRenascer: null, aoAcertarInimigo: null };
+    // CAMINHOS DAS IMAGENS
+    loadImage('cenario', 'Mapa vista frontal.png'); 
+    loadImage('luiz', 'Sprites.png');
+    
+    // CAMINHO ATUALIZADO DA IMAGEM
+    loadImage('veu', 'Artes/retalhodoveu.png'); 
 
-      function clear() {
-        lista.length = 0;
-        filaRespawn.length = 0;
-      }
+    // ============================================
+    // ESTADO DO JOGO
+    // ============================================
+    const game = {
+      state: 'exploring', 
+      player: {
+        x: 100, y: 0, w: 50, h: 100, 
+        speed: 5, facing: 1,
+        hp: 100, maxHp: 100,
+        frameX: 0, frameY: 0, animTimer: 0,
+        isAttacking: false, attackTimer: 0,
+        invulnerableTimer: 0
+      },
+      enemies: [],
+      particles: [], 
+      cameraX: 0,
+      worldWidth: 4000, 
+      groundY: 0,
+      keys: { left: false, right: false }
+    };
 
-      function pickPatrolTarget(e, colide) {
-        const radius = e.t.ronda || 135;
-        for (let tentativa = 0; tentativa < 8; tentativa++) {
-          const ang = Math.random() * Math.PI * 2;
-          const dist = 42 + Math.random() * (radius - 42);
-          const tx = Math.max(45, Math.min(1235, e.homeX + Math.cos(ang) * dist));
-          const ty = Math.max(55, Math.min(675, e.homeY + Math.sin(ang) * dist));
-          if (!colide || !colide(tx, ty)) return { x: tx, y: ty };
-        }
-        return null;
-      }
-
-      function spawn(tipo, x, y, nivelEscala = 1) {
-        const t = TIPOS[tipo];
-        const maxHp = Math.round(t.hp * nivelEscala);
-        const e = {
-          tipo, t, x, y,
-          homeX: x, homeY: y,
-          patrolTarget: null,
-          patrolWait: 0.9 + Math.random() * 1.4,
-          holdIdle: 0,
-          vx: 0, vy: 0,
-          kbVx: 0, kbVy: 0,
-          hp: maxHp, max: maxHp,
-          st: "idle", fi: 0, tm: 0, cd: 0,
-          acertou: false, face: 1, fade: 1, spawnFlash: 0.65, hitFlash: 0
-        };
-        lista.push(e);
-        return e;
-      }
-
-      function agendarRespawn(e) {
-        filaRespawn.push({
-          tipo: e.tipo,
-          homeX: e.homeX,
-          homeY: e.homeY,
-          timer: e.t.respawn || 12,
-          total: e.t.respawn || 12
+    function initGame() {
+      // 1. RETALHOS
+      for (let i = 1; i <= 5; i++) {
+        game.enemies.push({
+          id: 'retalho_' + i,
+          name: 'Retalho do Véu',
+          type: 'mob',
+          x: 350 * i, y: 0, w: 60, h: 90,
+          hp: 30, maxHp: 30,
+          state: 'idle', speed: 1.5,
+          direction: 1,
+          color: 'rgba(150, 50, 200, 0.8)', 
+          patrolStart: (350 * i) - 150,
+          patrolEnd: (350 * i) + 150
         });
       }
 
-      function troca(e, st) {
-        if (e.st !== st) {
-          e.st = st;
-          e.fi = 0;
-          e.tm = 0;
-          e.acertou = false;
-        }
-      }
+      // 2. BOSSES
+      game.enemies.push({
+        id: 'boitata', name: 'Boitatá', type: 'boss',
+        x: 1200, y: 0, w: 150, h: 150, hp: 100, maxHp: 100,
+        state: 'idle', speed: 0, portraitImage: 'criatura_fogo.png',
+        color: 'rgba(255, 100, 0, 0.8)',
+        dialogue: [
+          { speaker: 'Luiz', text: 'A cobra de fogo... Ela não está atacando. Está protegendo algo.' },
+          { speaker: 'Boitatá', text: 'Fogo... queima... a promessa esquecida...' },
+          { speaker: 'Luiz', text: 'Eu não vim quebrar seu vínculo. Eu vim ouvir. O livro pode guardar sua história.' }
+        ]
+      });
 
-      function anim(e) {
-        const A = ATLAS[e.t.sheet];
-        return (A && A.anim[e.st]) || A.anim.idle;
-      }
+      game.enemies.push({
+        id: 'mula', name: 'Mula sem Cabeça', type: 'boss',
+        x: 2200, y: 0, w: 160, h: 120, hp: 150, maxHp: 150,
+        state: 'idle', speed: 2, direction: 1, portraitImage: 'mula_sem_cabeca.png',
+        color: 'rgba(200, 50, 50, 0.8)',
+        patrolStart: 2000, patrolEnd: 2400,
+        dialogue: [
+          { speaker: 'Mula sem Cabeça', text: 'Relincha em fogo! Fogo que purifica e machuca... Meu voto foi quebrado!' },
+          { speaker: 'Luiz', text: 'A maldição não é sua culpa. A Ordem impôs isso a você. Eu posso te libertar.' }
+        ]
+      });
 
-      function stepEntity(e, targetVx, targetVy, colide, dt) {
-        const blend = Math.min(1, dt * 8);
-        e.vx += (targetVx - e.vx) * blend;
-        e.vy += (targetVy - e.vy) * blend;
-        const totalVx = e.vx + e.kbVx;
-        const totalVy = e.vy + e.kbVy;
-        e.kbVx *= Math.pow(0.04, dt);
-        e.kbVy *= Math.pow(0.04, dt);
+      game.enemies.push({
+        id: 'cavalo', name: 'Cavaleiro de Fogo', type: 'boss',
+        x: 3200, y: 0, w: 180, h: 140, hp: 120, maxHp: 120,
+        state: 'idle', speed: 3, direction: -1, portraitImage: 'cavalo_fogo.png',
+        color: 'rgba(255, 200, 0, 0.8)',
+        patrolStart: 3000, patrolEnd: 3400,
+        dialogue: [
+          { speaker: 'Cavaleiro de Fogo', text: 'Alto lá, humano! As chamas não perdoam os que carregam o selo.' },
+          { speaker: 'Luiz', text: 'Eu não carrego o selo deles. O livro que trago é da Casa da Memória. Somos iguais.' }
+        ]
+      });
 
-        const nx = e.x + totalVx * dt;
-        const ny = e.y + totalVy * dt;
-        let moved = false;
-        if (!colide || !colide(nx, e.y)) { e.x = nx; moved = true; } else { e.vx = 0; e.kbVx = 0; }
-        if (!colide || !colide(e.x, ny)) { e.y = ny; moved = true; } else { e.vy = 0; e.kbVy = 0; }
-        return moved;
-      }
-
-      function update(dt, p, colide, nivelJogador = 1) {
-        for (let r = filaRespawn.length - 1; r >= 0; r--) {
-          const item = filaRespawn[r];
-          item.timer -= dt;
-          if (item.timer <= 0) {
-            filaRespawn.splice(r, 1);
-            const escala = 1 + Math.max(0, nivelJogador - 1) * 0.12;
-            const nascido = spawn(item.tipo, item.homeX, item.homeY, escala);
-            API.aoRenascer && API.aoRenascer(nascido);
-          }
-        }
-
-        for (let i = lista.length - 1; i >= 0; i--) {
-          const e = lista[i];
-          const an = anim(e);
-          e.cd = Math.max(0, e.cd - dt);
-          e.holdIdle = Math.max(0, e.holdIdle - dt);
-          e.spawnFlash = Math.max(0, e.spawnFlash - dt);
-          e.hitFlash = Math.max(0, e.hitFlash - dt);
-          e.tm += dt;
-
-          const ivl = 1 / an.fps;
-          if (e.tm >= ivl) {
-            e.tm -= ivl;
-            e.fi++;
-            if (e.fi >= an.f.length) {
-              if (an.loop) {
-                e.fi = 0;
-              } else {
-                e.fi = an.f.length - 1;
-                if (e.st === "atk" || e.st === "esp") {
-                  e.holdIdle = 0.65;
-                  troca(e, "idle");
-                }
-              }
-            }
-          }
-
-          if (e.st === "morte") {
-            e.fade -= dt * 0.5;
-            if (e.fade <= 0) {
-              agendarRespawn(e);
-              lista.splice(i, 1);
-            }
-            continue;
-          }
-
-          if (e.st === "atk" || e.st === "esp") {
-            e.vx *= 0.8; e.vy *= 0.8;
-            stepEntity(e, 0, 0, colide, dt);
-            const dx = p.x - e.x;
-            if (Math.abs(dx) > 4) e.face = dx >= 0 ? 1 : -1;
-            const hitFrame = e.st === "esp" ? Math.max(1, an.f.length - 2) : e.t.hit;
-            if (!e.acertou && e.fi >= hitFrame) {
-              e.acertou = true;
-              const d = Math.hypot(p.x - e.x, p.y - e.y);
-              const bonusAlc = e.st === "esp" ? 35 : 20;
-              if (d <= e.t.alc + bonusAlc && p.hp !== undefined && (!p.invuln || p.invuln <= 0)) {
-                const dmg = e.st === "esp" ? Math.round(e.t.dano * 1.25) : e.t.dano;
-                p.hp = Math.max(0, p.hp - dmg);
-                API.aoAcertarJogador && API.aoAcertarJogador(e);
-              }
-            }
-            continue;
-          }
-
-          const dxP = p.x - e.x;
-          const dyP = p.y - e.y;
-          const dP = Math.hypot(dxP, dyP) || 0.001;
-
-          if (dP > API.aggro) {
-            if (e.patrolTarget) {
-              const pdx = e.patrolTarget.x - e.x;
-              const pdy = e.patrolTarget.y - e.y;
-              const pdist = Math.hypot(pdx, pdy);
-              if (pdist < 10) {
-                e.patrolTarget = null;
-                e.patrolWait = 1.1 + Math.random() * 1.6;
-                stepEntity(e, 0, 0, colide, dt);
-                troca(e, "idle");
-              } else {
-                if (Math.abs(pdx) > 3) e.face = pdx >= 0 ? 1 : -1;
-                const patrolVel = e.t.vel * 0.55;
-                const moved = stepEntity(e, (pdx / pdist) * patrolVel, (pdy / pdist) * patrolVel, colide, dt);
-                troca(e, moved ? "move" : "idle");
-                if (!moved) {
-                  e.patrolTarget = null;
-                  e.patrolWait = 0.8;
-                }
-              }
-            } else {
-              stepEntity(e, e.vx * 0.8, e.vy * 0.8, colide, dt);
-              troca(e, "idle");
-              e.patrolWait -= dt;
-              if (e.patrolWait <= 0) {
-                e.patrolTarget = pickPatrolTarget(e, colide);
-                if (!e.patrolTarget) e.patrolWait = 1.2;
-              }
-            }
-            continue;
-          }
-
-          e.patrolTarget = null;
-          if (Math.abs(dxP) > 4) e.face = dxP >= 0 ? 1 : -1;
-
-          const entraAtaque = dP <= e.t.alc * 0.78;
-          const continuaParadoPerto = e.st === "idle" && dP <= e.t.alc * 1.05;
-
-          if (entraAtaque || continuaParadoPerto) {
-            stepEntity(e, e.vx * 0.8, e.vy * 0.8, colide, dt);
-            if (e.cd <= 0 && e.holdIdle <= 0) {
-              const useEsp = e.tipo === "jacare" && ATLAS.jacare.anim.esp && dP > 95 && Math.random() < 0.5;
-              troca(e, useEsp ? "esp" : "atk");
-              e.cd = e.t.cd;
-            } else {
-              troca(e, "idle");
-            }
-          } else if (e.holdIdle <= 0) {
-            let sepX = 0, sepY = 0;
-            for (let j = 0; j < lista.length; j++) {
-              if (i === j || lista[j].st === "morte") continue;
-              const ox = e.x - lista[j].x;
-              const oy = e.y - lista[j].y;
-              const od = Math.hypot(ox, oy);
-              if (od > 0 && od < 38) {
-                sepX += (ox / od) * 28;
-                sepY += (oy / od) * 28;
-              }
-            }
-            const moved = stepEntity(e, (dxP / dP) * e.t.vel + sepX, (dyP / dP) * e.t.vel + sepY, colide, dt);
-            troca(e, moved ? "move" : "idle");
-          } else {
-            stepEntity(e, e.vx * 0.8, e.vy * 0.8, colide, dt);
-            troca(e, "idle");
-          }
-        }
-      }
-
-      function drawEntity(ctx, e) {
-        if (!IMG.complete || !IMG.naturalWidth) return;
-        ctx.imageSmoothingEnabled = false;
-        const sheetW = IMG.naturalWidth;
-        const sheetH = IMG.naturalHeight;
-
-        const A = ATLAS[e.t.sheet];
-        const an = anim(e);
-        const rawF = an.f[Math.min(e.fi, an.f.length - 1)];
-        if (!rawF) return;
-
-        const fx = Math.max(0, Math.min(rawF[0], sheetW - 1));
-        const fy = Math.max(0, Math.min(rawF[1], sheetH - 1));
-        const fw = Math.min(rawF[2], sheetW - fx);
-        const fh = Math.min(rawF[3], sheetH - fy);
-        if (fw <= 0 || fh <= 0) return;
-
-        const k = e.t.altura / A.refH;
-        const w = fw * k;
-        const h = fh * k;
-
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, Math.min(1, e.fade));
-        ctx.fillStyle = "rgba(0,0,0,.38)";
-        ctx.beginPath();
-        ctx.ellipse(e.x, e.y + 2, w * 0.3, 5, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (e.spawnFlash > 0) {
-          ctx.strokeStyle = `rgba(124, 196, 250, ${e.spawnFlash * 1.4})`;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.ellipse(e.x, e.y, w * 0.42, 10, 0, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-
-        ctx.translate(e.x, e.y);
-        ctx.scale(e.face * A.olha, 1);
-        ctx.drawImage(IMG, fx, fy, fw, fh, -w / 2, -h + 4, w, h);
-        if (e.hitFlash > 0) {
-          ctx.fillStyle = `rgba(255, 224, 160, ${Math.min(0.65, e.hitFlash * 4)})`;
-          ctx.fillRect(-w / 2, -h + 4, w, h);
-        }
-        ctx.restore();
-
-        if (e.st !== "morte") {
-          const bw = 44, bx = e.x - bw / 2, by = e.y - e.t.altura - 10;
-          ctx.fillStyle = "rgba(0,0,0,0.75)";
-          ctx.fillRect(bx - 1, by - 1, bw + 2, 6);
-          ctx.fillStyle = "#e05347";
-          ctx.fillRect(bx, by, bw * Math.max(0, e.hp / e.max), 4);
-        }
-      }
-
-      function draw(ctx) {
-        [...lista].sort((a, b) => a.y - b.y).forEach(e => drawEntity(ctx, e));
-      }
-
-      function golpe(p, alcance = 85, dano = 12, kbForce = 145) {
-        let n = 0;
-        lista.forEach(e => {
-          if (e.st === "morte") return;
-          const dx = e.x - p.x;
-          const dy = e.y - p.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist <= alcance + e.t.altura * 0.25 && dx * p.facing >= -16) {
-            e.hp -= dano;
-            e.hitFlash = 0.14;
-            const invDist = dist || 1;
-            e.kbVx += (dx / invDist) * kbForce + (p.facing || 1) * 52;
-            e.kbVy += (dy / invDist) * kbForce;
-            n++;
-            API.aoAcertarInimigo && API.aoAcertarInimigo(e, dano);
-            if (e.hp <= 0) {
-              troca(e, "morte");
-              API.aoDerrotar && API.aoDerrotar(e);
-            } else if (e.st === "idle" || e.st === "move") {
-              e.cd = Math.max(e.cd, 0.55);
-              e.holdIdle = 0.32;
-            }
-          }
-        });
-        return n;
-      }
-
-      Object.assign(API, { clear, spawn, update, draw, drawEntity, golpe, TIPOS, ATLAS, IMG });
-      return API;
-    })();
-    window.Inimigos = Inimigos;
-  </script>
-
-  <script>
-    const canvas = document.getElementById("game");
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-
-    const statusEl = document.getElementById("status-msg");
-    const dialogEl = document.getElementById("dialog");
-    const dialogTextEl = document.getElementById("dialog-text");
-    const dialogCloseEl = document.getElementById("dialog-close");
-    const dialogPreviewEl = document.getElementById("dialog-preview");
-    const previewCtx = dialogPreviewEl.getContext("2d");
-    const toastEl = document.getElementById("toast2");
-
-    const joyZone = document.getElementById("joystick-zone");
-    const joyKnob = document.getElementById("joystick-knob");
-
-    const btnRun = document.getElementById("btn-run");
-    const btnDash = document.getElementById("btn-dash");
-    const btnCycleSkill = document.getElementById("btn-cycle-skill");
-    const btnSkill = document.getElementById("btn-skill");
-    const btnInteract = document.getElementById("btn-interact");
-    const btnAttack = document.getElementById("btn-attack");
-
-    const MAP_FILE = "Mapa vista de cima.png";
-    const FRONT_MAP_FILE = "Mapa vista frontal.png";
-
-    let DEBUG = false;
-    let bgLoaded = false;
-    let bgError = false;
-    let frontLoaded = false;
-    let toastTimerId = null;
-    let dead = false;
-    let defeated = 0;
-    let hurtFlash = 0;
-    let screenShake = 0;
-    let hitStop = 0;
-    let worldTime = 0;
-
-    // Efeitos visuais de combate (arcos sombrios, pós-imagens da esquiva e números de dano)
-    const slashEffects = [];
-    const damagePopups = [];
-    const afterImages = [];
-
-    function spawnSlash(x, y, facing, radius = 64, color = "#ffe29e", comboStep = 1) {
-      slashEffects.push({ x, y, facing, radius, color, comboStep, life: 0.18, maxLife: 0.18 });
+      hudStatus.textContent = 'Estrada de Caruaru';
     }
 
-    function spawnDamagePopup(x, y, amount, color = "#ffcf70") {
-      damagePopups.push({ x, y, amount, color, vy: -36, life: 0.68, maxLife: 0.68 });
-    }
+    // ============================================
+    // SISTEMA DE DIÁLOGO
+    // ============================================
+    const dContainer = document.getElementById('dialogue-container');
+    const dSpeaker = document.getElementById('speaker-name');
+    const dText = document.getElementById('dialogue-text');
+    const btnContinue = document.getElementById('btn-continue');
+    const portraitLeft = document.getElementById('portrait-left');
+    const portraitRight = document.getElementById('portrait-right');
+    const imgEntidade = document.getElementById('img-entidade');
 
-    function spawnAfterImage(x, y, facing) {
-      afterImages.push({ x, y, facing, life: 0.22, maxLife: 0.22 });
-    }
+    let dialogueIndex = 0;
+    let currentDialogueData = [];
+    let currentEnemy = null;
 
-    function updateCombatEffects(dt) {
-      for (let i = slashEffects.length - 1; i >= 0; i--) {
-        slashEffects[i].life -= dt;
-        if (slashEffects[i].life <= 0) slashEffects.splice(i, 1);
-      }
-      for (let i = damagePopups.length - 1; i >= 0; i--) {
-        const pop = damagePopups[i];
-        pop.y += pop.vy * dt;
-        pop.life -= dt;
-        if (pop.life <= 0) damagePopups.splice(i, 1);
-      }
-      for (let i = afterImages.length - 1; i >= 0; i--) {
-        afterImages[i].life -= dt;
-        if (afterImages[i].life <= 0) afterImages.splice(i, 1);
-      }
-    }
+    function startDialogue(dialogueArray, onFinish, enemyRef = null) {
+      game.state = 'dialogue';
+      document.body.classList.add('dialogue-active');
+      dContainer.style.display = 'block';
+      currentDialogueData = dialogueArray;
+      dialogueIndex = 0;
+      game.currentOnFinish = onFinish || null;
+      currentEnemy = enemyRef;
 
-    function drawCombatEffects() {
-      for (const ai of afterImages) {
-        const alpha = Math.max(0, (ai.life / ai.maxLife) * 0.42);
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.translate(ai.x, ai.y);
-        ctx.scale(ai.facing, 1);
-        ctx.strokeStyle = "#7cc4fa";
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(2, -55, 8, 0, Math.PI * 2);
-        ctx.moveTo(0, -43);
-        ctx.lineTo(0, -22);
-        ctx.lineTo(-8, -2);
-        ctx.moveTo(0, -22);
-        ctx.lineTo(9, -2);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      for (const s of slashEffects) {
-        const alpha = Math.max(0, s.life / s.maxLife);
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = s.comboStep === 3 ? 6 : 4;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        const cx = s.x + s.facing * (18 + s.comboStep * 4);
-        const tilt = s.comboStep === 2 ? -0.35 : (s.comboStep === 3 ? 0.25 : 0);
-        const startAng = (s.facing >= 0 ? -1.0 : Math.PI - 1.0) + tilt;
-        const endAng = (s.facing >= 0 ? 1.0 : Math.PI + 1.0) + tilt;
-        ctx.arc(cx, s.y - 18, s.radius * 0.72, startAng, endAng);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      for (const pop of damagePopups) {
-        const alpha = Math.max(0, Math.min(1, (pop.life / pop.maxLife) * 1.3));
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.font = "700 14px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#120f0c";
-        ctx.fillText(`-${pop.amount}`, pop.x + 1, pop.y + 1);
-        ctx.fillStyle = pop.color;
-        ctx.fillText(`-${pop.amount}`, pop.x, pop.y);
-        ctx.restore();
-      }
-    }
-
-    // Vinheta pré-renderizada
-    const vigCanvas = document.createElement("canvas");
-    vigCanvas.width = canvas.width;
-    vigCanvas.height = canvas.height;
-    (() => {
-      const vctx = vigCanvas.getContext("2d");
-      const w = vigCanvas.width;
-      const h = vigCanvas.height;
-      const g = vctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.24, w * 0.5, h * 0.5, w * 0.64);
-      g.addColorStop(0, "rgba(0,0,0,0)");
-      g.addColorStop(1, "rgba(10,8,5,0.38)");
-      vctx.fillStyle = g;
-      vctx.fillRect(0, 0, w, h);
-    })();
-
-    // Estado do joystick analógico
-    const joy = { active: false, pointerId: null, x: 0, y: 0, maxRadius: 38 };
-
-    function setJoystickKnob(nx, ny) {
-      joy.x = nx;
-      joy.y = ny;
-      joyKnob.style.transform = `translate(${nx * joy.maxRadius}px, ${ny * joy.maxRadius}px)`;
-    }
-
-    function resetJoystick() {
-      joy.active = false;
-      joy.pointerId = null;
-      setJoystickKnob(0, 0);
-    }
-
-    function updateJoystickFromClient(clientX, clientY) {
-      const rect = joyZone.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      let dx = (clientX - cx) / joy.maxRadius;
-      let dy = (clientY - cy) / joy.maxRadius;
-      const mag = Math.hypot(dx, dy);
-      if (mag > 1) {
-        dx /= mag;
-        dy /= mag;
-      }
-      if (mag < 0.14) {
-        setJoystickKnob(0, 0);
+      if (currentEnemy && currentEnemy.portraitImage) {
+        imgEntidade.src = currentEnemy.portraitImage;
+        portraitRight.style.display = 'block';
       } else {
-        setJoystickKnob(dx, dy);
+        portraitRight.style.display = 'none';
+      }
+
+      renderDialogue();
+    }
+
+    function renderDialogue() {
+      const current = currentDialogueData[dialogueIndex];
+      dSpeaker.textContent = current.speaker;
+      
+      dText.innerHTML = '';
+      let i = 0;
+      const text = current.text;
+      const interval = setInterval(() => {
+        dText.innerHTML += text.charAt(i);
+        i++;
+        if (i >= text.length) clearInterval(interval);
+      }, 25);
+
+      if (current.speaker === 'Luiz') {
+        portraitLeft.classList.add('active');
+        if(portraitRight.style.display !== 'none') portraitRight.classList.remove('active');
+      } else {
+        if(portraitLeft.style.display !== 'none') portraitLeft.classList.remove('active');
+        portraitRight.classList.add('active');
       }
     }
 
-    joyZone.addEventListener("pointerdown", (e) => {
-      if (activeDialog || dead) return;
-      e.preventDefault();
-      e.stopPropagation();
-      joy.active = true;
-      joy.pointerId = e.pointerId;
-      player.target = null;
-      player.pendingSpot = null;
-      joyZone.setPointerCapture(e.pointerId);
-      updateJoystickFromClient(e.clientX, e.clientY);
+    btnContinue.addEventListener('click', () => {
+      dialogueIndex++;
+      if (dialogueIndex < currentDialogueData.length) {
+        renderDialogue();
+      } else {
+        dContainer.style.display = 'none';
+        document.body.classList.remove('dialogue-active');
+        game.state = 'exploring';
+        
+        if (currentEnemy && currentEnemy.type === 'boss') {
+          currentEnemy.state = 'calmed'; 
+          hudStatus.textContent = `${currentEnemy.name} foi acalmado.`;
+          currentEnemy = null;
+        }
+      }
     });
 
-    joyZone.addEventListener("pointermove", (e) => {
-      if (!joy.active || e.pointerId !== joy.pointerId) return;
-      e.preventDefault();
-      updateJoystickFromClient(e.clientX, e.clientY);
+    // ============================================
+    // INPUT
+    // ============================================
+    function bindButton(id, downFn, upFn) {
+      const el = document.getElementById(id);
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); downFn(); });
+      el.addEventListener('touchend', (e) => { e.preventDefault(); if(upFn) upFn(); });
+      el.addEventListener('mousedown', (e) => { e.preventDefault(); downFn(); });
+      el.addEventListener('mouseup', (e) => { e.preventDefault(); if(upFn) upFn(); });
+    }
+
+    bindButton('btn-left', () => game.keys.left = true, () => game.keys.left = false);
+    bindButton('btn-right', () => game.keys.right = true, () => game.keys.right = false);
+    bindButton('btn-action', () => attackAction());
+    bindButton('btn-interact', () => interactAction());
+
+    window.addEventListener('keydown', (e) => {
+      if (game.state !== 'exploring') return;
+      if (e.key === 'ArrowLeft' || e.key === 'a') game.keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd') game.keys.right = true;
+      if (e.key === ' ') attackAction();
+      if (e.key === 'e' || e.key === 'E') interactAction();
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') game.keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd') game.keys.right = false;
     });
 
-    const endJoy = (e) => {
-      if (joy.active && (!e || e.pointerId === joy.pointerId)) {
-        resetJoystick();
-      }
-    };
-    joyZone.addEventListener("pointerup", endJoy);
-    joyZone.addEventListener("pointercancel", endJoy);
+    // ============================================
+    // AÇÕES E COMBATE
+    // ============================================
+    function attackAction() {
+      if (game.state !== 'exploring') return;
+      const p = game.player;
+      if (p.isAttacking) return;
+      
+      p.isAttacking = true;
+      p.attackTimer = 20; 
 
-    // Fragmentos de Promessa, Elo e Selos de Luiz
-    const fragments = [];
-    const prog = {
-      level: 1,
-      xp: 0,
-      xpNext: 8,
-      totalFrags: 0,
-      skillCd: 0,
-      skillMaxCd: 4.5,
-      dashCd: 0,
-      selectedSkill: 0,
-      unlocked: ["corte"],
-      bonusAtk: 0
-    };
+      game.enemies.forEach(enemy => {
+        if (enemy.state === 'dead' || enemy.state === 'calmed') return;
+        const dist = Math.abs(p.x - enemy.x);
+        const correctFacing = (enemy.x > p.x && p.facing > 0) || (enemy.x < p.x && p.facing < 0);
 
-    const SKILLS = [
-      { id: "corte", nome: "Corte do Juramento", minLv: 1, cd: 3.4 },
-      { id: "pulso", nome: "Chama do Gabinete",  minLv: 2, cd: 5.2 },
-      { id: "passo", nome: "Passo do Encantado", minLv: 3, cd: 3.8 }
-    ];
-
-    function renderSkillButtonLabel() {
-      const sk = SKILLS[prog.selectedSkill] || SKILLS[0];
-      const ready = prog.unlocked.includes(sk.id);
-      if (!ready) {
-        btnSkill.textContent = `Selo Nv.${sk.minLv}`;
-        btnSkill.style.opacity = "0.65";
-        return;
-      }
-      btnSkill.style.opacity = "1";
-      btnSkill.textContent = prog.skillCd > 0
-        ? `${sk.nome.split(" ")[0]} ${prog.skillCd.toFixed(1)}s`
-        : `${sk.nome.split(" ")[0]} [Q]`;
-    }
-
-    let lastLab = 0;
-    let labTimer = null;
-    function updateSkillButtonLabel() {
-      const now = performance.now();
-      if (now - lastLab >= 200) {
-        lastLab = now;
-        renderSkillButtonLabel();
-        return;
-      }
-      if (!labTimer) {
-        labTimer = setTimeout(() => {
-          labTimer = null;
-          lastLab = performance.now();
-          renderSkillButtonLabel();
-        }, 200 - (now - lastLab));
-      }
-    }
-
-    function cycleSkill() {
-      const nextIdx = (prog.selectedSkill + 1) % SKILLS.length;
-      prog.selectedSkill = nextIdx;
-      const sk = SKILLS[nextIdx];
-      renderSkillButtonLabel();
-      const statusTxt = prog.unlocked.includes(sk.id) ? "Despertado" : `Selado (Elo ${sk.minLv})`;
-      showToast(`${sk.nome} — ${statusTxt}`, 1.5);
-    }
-
-    function showToast(msg, seconds = 2.2) {
-      toastEl.textContent = msg;
-      toastEl.style.opacity = "1";
-      clearTimeout(toastTimerId);
-      toastTimerId = setTimeout(() => {
-        toastEl.style.opacity = "0";
-      }, seconds * 1000);
-    }
-
-    const bg = new Image();
-    bg.crossOrigin = "anonymous";
-    bg.onload = () => { bgLoaded = true; };
-    bg.onerror = () => { bgError = true; };
-    bg.src = encodeURI(MAP_FILE);
-
-    const frontBg = new Image();
-    frontBg.crossOrigin = "anonymous";
-    frontBg.onload = () => { frontLoaded = true; };
-    frontBg.src = encodeURI(FRONT_MAP_FILE);
-
-    const trails = [
-      [[190, 560], [430, 575], [615, 575], [750, 425], [965, 345], [1120, 360]],
-      [[310, 265], [520, 320], [750, 425], [880, 560], [1030, 615]]
-    ];
-
-    const stoneWalls = [
-      { x: 148, y: 235, w: 210, h: 28 },
-      { x: 965, y: 175, w: 215, h: 26 },
-      { x: 965, y: 585, w: 225, h: 28 }
-    ];
-
-    const puddles = [
-      { x: 485, y: 495, rx: 34, ry: 13 },
-      { x: 845, y: 475, rx: 38, ry: 14 }
-    ];
-
-    const braziers = [
-      { x: 265, y: 270 },
-      { x: 645, y: 420 },
-      { x: 965, y: 255 },
-      { x: 970, y: 615 }
-    ];
-
-    const bushes = [
-      { x: 185, y: 315, r: 16, sway: 0.4 },
-      { x: 565, y: 295, r: 18, sway: 1.2 },
-      { x: 895, y: 185, r: 17, sway: 2.1 },
-      { x: 525, y: 640, r: 19, sway: 2.8 },
-      { x: 1120, y: 465, r: 16, sway: 3.5 }
-    ];
-
-    const landmarks = [
-      { x: 615, y: 575, r: 54, color: "rgba(214, 168, 96, 0.16)" },
-      { x: 750, y: 425, r: 74, color: "rgba(116, 178, 122, 0.16)" },
-      { x: 1030, y: 330, r: 82, color: "rgba(235, 120, 62, 0.16)" }
-    ];
-
-    const canopyOverlays = [
-      { x: 640, y: 185, w: 240, h: 130, cutoffY: 315 },
-      { x: 140, y: 80,  w: 230, h: 95,  cutoffY: 175 },
-      { x: 960, y: 30,  w: 230, h: 85,  cutoffY: 115 }
-    ];
-
-    const fogBands = [
-      { x: 120, y: 210, w: 420, h: 90, speed: 12, alpha: 0.08 },
-      { x: 680, y: 360, w: 480, h: 110, speed: -9, alpha: 0.07 },
-      { x: 240, y: 530, w: 520, h: 95, speed: 14, alpha: 0.08 }
-    ];
-
-    const particles = Array.from({ length: 42 }, (_, idx) => ({
-      x: Math.random() * 1280,
-      y: Math.random() * 720,
-      vx: -9 - Math.random() * 14,
-      vy: -5 + Math.random() * 10,
-      r: 1.5 + Math.random() * 2.5,
-      alpha: 0.24 + Math.random() * 0.42,
-      kind: idx % 4 === 0 ? "ember" : (idx % 2 === 0 ? "leaf" : "dust"),
-      phase: Math.random() * Math.PI * 2
-    }));
-
-    function spawnBurst(x, y, count = 8, kind = "dust") {
-      for (let i = 0; i < count; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 20 + Math.random() * 55;
-        particles.push({
-          x, y,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 10,
-          r: kind === "ember" ? 2.5 : 2,
-          alpha: 0.85,
-          kind,
-          phase: Math.random() * Math.PI * 2,
-          life: 0.45 + Math.random() * 0.35
-        });
-      }
-    }
-
-    function spawnFragments(x, y, amount) {
-      for (let i = 0; i < amount; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 28 + Math.random() * 52;
-        fragments.push({
-          x, y: y - 10,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd,
-          value: 1,
-          bob: Math.random() * Math.PI * 2
-        });
-      }
-    }
-
-    function gainXp(amount) {
-      prog.xp += amount;
-      prog.totalFrags += amount;
-      while (prog.xp >= prog.xpNext) {
-        prog.xp -= prog.xpNext;
-        prog.level++;
-        prog.xpNext = Math.round(prog.xpNext * 1.35 + 3);
-        prog.bonusAtk += 4;
-        player.maxHp += 15;
-        player.hp = Math.min(player.maxHp, player.hp + 30);
-
-        let novaHab = "";
-        if (prog.level >= 2 && !prog.unlocked.includes("pulso")) {
-          prog.unlocked.push("pulso");
-          prog.selectedSkill = 1;
-          novaHab = " • Selo despertado: Chama do Gabinete!";
-        } else if (prog.level >= 3 && !prog.unlocked.includes("passo")) {
-          prog.unlocked.push("passo");
-          prog.selectedSkill = 2;
-          novaHab = " • Selo despertado: Passo do Encantado!";
-        }
-        spawnBurst(player.x, player.y - 16, 16, "ember");
-        showToast(`Elo Vital ${prog.level}!${novaHab}`, 3);
-      }
-      renderSkillButtonLabel();
-    }
-
-    function updateFragments(dt) {
-      for (let i = fragments.length - 1; i >= 0; i--) {
-        const f = fragments[i];
-        f.bob += dt * 5;
-        const dx = player.x - f.x;
-        const dy = (player.y - 10) - f.y;
-        const dist = Math.hypot(dx, dy) || 0.001;
-
-        if (dist < 125) {
-          const pull = (1 - dist / 125) * 250 + 65;
-          f.vx += (dx / dist) * pull * dt * 4;
-          f.vy += (dy / dist) * pull * dt * 4;
-        } else {
-          f.vx *= 0.9;
-          f.vy *= 0.9;
-        }
-
-        f.x += f.vx * dt;
-        f.y += f.vy * dt;
-
-        if (dist < 24) {
-          fragments.splice(i, 1);
-          gainXp(f.value);
-        }
-      }
-    }
-
-    function drawFragments() {
-      for (const f of fragments) {
-        const oy = Math.sin(f.bob) * 3;
-        ctx.save();
-        ctx.fillStyle = "rgba(124, 196, 250, 0.28)";
-        ctx.beginPath();
-        ctx.arc(f.x, f.y + oy, 8, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#8fd3ff";
-        ctx.beginPath();
-        ctx.moveTo(f.x, f.y + oy - 5);
-        ctx.lineTo(f.x + 4, f.y + oy);
-        ctx.lineTo(f.x, f.y + oy + 5);
-        ctx.lineTo(f.x - 4, f.y + oy);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-
-    function useSkill() {
-      if (activeDialog || dead) return;
-      let sk = SKILLS[prog.selectedSkill] || SKILLS[0];
-      if (!prog.unlocked.includes(sk.id)) {
-        const lastId = prog.unlocked[prog.unlocked.length - 1];
-        const idx = SKILLS.findIndex(s => s.id === lastId);
-        if (idx >= 0) {
-          prog.selectedSkill = idx;
-          sk = SKILLS[idx];
-        }
-      }
-      if (!prog.unlocked.includes(sk.id)) {
-        showToast(`Alcance o Elo ${sk.minLv} para despertar ${sk.nome}`, 1.8);
-        return;
-      }
-      if (prog.skillCd > 0) {
-        showToast(`${sk.nome} em recarga (${prog.skillCd.toFixed(1)}s)`, 1.2);
-        return;
-      }
-
-      prog.skillCd = sk.cd;
-      prog.skillMaxCd = sk.cd;
-
-      if (sk.id === "corte") {
-        player.hitDone = true;
-        player.comboStep = 3;
-        setState("attack");
-        spawnSlash(player.x, player.y, player.facing, 102, "#7cc4fa", 3);
-        const hits = Inimigos.golpe(player, 140, 20 + prog.bonusAtk, 210);
-        if (hits > 0) hitStop = 0.04;
-        screenShake = 5;
-        spawnBurst(player.x + player.facing * 32, player.y - 16, 14, "ember");
-        showToast(hits > 0 ? `Corte do Juramento libertou ${hits} ecos!` : "Corte do Juramento!", 1.4);
-      } else if (sk.id === "pulso") {
-        const cura = 24 + prog.level * 4;
-        player.hp = Math.min(player.maxHp, player.hp + cura);
-        const hits = Inimigos.golpe(player, 120, 12 + Math.round(prog.bonusAtk * 0.6), 160);
-        spawnBurst(player.x, player.y - 14, 16, "ember");
-        showToast(`Chama do Gabinete: +${cura} Vigor${hits ? ` e ${hits} atingidos` : ""}`, 1.8);
-      } else if (sk.id === "passo") {
-        const step = player.facing * 34;
-        for (let s = 0; s < 4; s++) {
-          if (!collides(player.x + step, player.y)) {
-            spawnAfterImage(player.x, player.y, player.facing);
-            player.x += step;
+        if (dist < 120 && correctFacing) {
+          enemy.state = 'provoked'; 
+          enemy.hp -= 20;
+          
+          createParticles(enemy.x + enemy.w/2, enemy.y + enemy.h/2, '#ff0000');
+          
+          if (enemy.hp <= 0) {
+            enemy.state = 'dead';
+            hudStatus.textContent = `${enemy.name} foi dissipado.`;
           }
         }
-        player.invuln = 0.35;
-        spawnSlash(player.x, player.y, player.facing, 84, "#bfe5ff", 2);
-        const hits = Inimigos.golpe(player, 105, 17 + prog.bonusAtk, 220);
-        spawnBurst(player.x, player.y - 14, 14, "dust");
-        showToast(hits ? `Passo do Encantado acertou ${hits}!` : "Passo do Encantado!", 1.4);
-      }
-      renderSkillButtonLabel();
-    }
-
-    function triggerDash() {
-      if (activeDialog || dead || prog.dashCd > 0) return;
-      prog.dashCd = 1.05;
-      player.invuln = 0.28;
-      player.target = null;
-      player.pendingSpot = null;
-      const dirX = (joy.active && Math.abs(joy.x) > 0.15) ? Math.sign(joy.x) : player.facing;
-      const dirY = (joy.active && Math.abs(joy.y) > 0.15) ? joy.y : 0;
-      const mag = Math.hypot(dirX, dirY) || 1;
-      const ux = dirX / mag;
-      const uy = dirY / mag;
-      if (ux < -0.1) player.facing = -1;
-      if (ux > 0.1) player.facing = 1;
-
-      for (let step = 0; step < 4; step++) {
-        spawnAfterImage(player.x, player.y, player.facing);
-        if (!collides(player.x + ux * 24, player.y)) player.x += ux * 24;
-        if (!collides(player.x, player.y + uy * 24)) player.y += uy * 24;
-      }
-      spawnBurst(player.x, player.y - 10, 7, "dust");
-    }
-
-    function updateParticles(dt) {
-      worldTime += dt;
-      for (const band of fogBands) {
-        band.x += band.speed * dt;
-        if (band.x > canvas.width + 120) band.x = -band.w - 80;
-        if (band.x < -band.w - 120) band.x = canvas.width + 80;
-      }
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const pt = particles[i];
-        pt.phase += dt * 2.4;
-        pt.x += (pt.vx + Math.sin(pt.phase) * 8) * dt;
-        pt.y += (pt.vy + Math.cos(pt.phase * 0.8) * 5) * dt;
-
-        if (pt.life !== undefined) {
-          pt.life -= dt;
-          pt.alpha = Math.max(0, pt.life * 1.4);
-          if (pt.life <= 0) particles.splice(i, 1);
-          continue;
-        }
-
-        if (pt.x < -20) pt.x = canvas.width + 15;
-        if (pt.x > canvas.width + 20) pt.x = -15;
-        if (pt.y < -20) pt.y = canvas.height + 15;
-        if (pt.y > canvas.height + 20) pt.y = -15;
-      }
-    }
-
-    function drawParticles() {
-      for (const pt of particles) {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, Math.min(1, pt.alpha));
-        ctx.fillStyle = pt.kind === "ember" ? "#ff9d3b" : (pt.kind === "leaf" ? "#8a6d3b" : "#e6d8be");
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-
-    function drawCanopiesAbove() {}
-
-    // ---------- Luiz em estilo Stickman Sombrio (inspirado em Stickman Master + lore) ----------
-    const animConfig = {
-      idle:   { duration: 1.2, loop: true },
-      walk:   { duration: 0.52, loop: true },
-      run:    { duration: 0.32, loop: true },
-      crouch: { duration: 0.35, loop: false },
-      attack: { duration: 0.24, loop: false }
-    };
-
-    const player = {
-      x: 615, y: 575, r: 14,
-      walkSpeed: 128, runSpeed: 204,
-      vx: 0, vy: 0,
-      facing: 1, state: "idle",
-      animTime: 0,
-      comboStep: 1,
-      comboWindow: 0,
-      queuedAttack: false,
-      invuln: 0,
-      target: null, pendingSpot: null,
-      targetHeightPx: 68,
-      hp: 100, maxHp: 100,
-      hitDone: false, stuck: 0, dustCd: 0
-    };
-
-    const obstacles = [
-      { x: 140, y: 80, w: 230, h: 190 },
-      { x: 960, y: 30, w: 230, h: 175 },
-      { x: 960, y: 460, w: 240, h: 190 },
-      { x: 640, y: 185, w: 240, h: 240 },
-      { x: 0, y: 360, w: 540, h: 95 },
-      { x: 690, y: 590, w: 300, h: 65 }
-    ];
-
-    const hotspots = [
-      { nome: "Ruína com telhado", x: 310, y: 265, radius: 55, viewBox: [0.05, 0.15, 0.35, 0.45], visited: false, msg: "As paredes de taipa e pedra guardam registros do Real Gabinete. Há uma passagem entre os escombros." },
-      { nome: "Grande árvore central", x: 750, y: 425, radius: 65, viewBox: [0.35, 0.2, 0.4, 0.5], visited: false, msg: "As raízes profundas prendem promessas antigas sob a terra batida no centro das trilhas." },
-      { nome: "Portão e roda de carroça", x: 430, y: 575, radius: 55, viewBox: [0.2, 0.5, 0.35, 0.45], visited: false, msg: "O portão de madeira encosta no muro de pedra ao lado de uma roda antiga." },
-      { nome: "Muros em ruínas", x: 1030, y: 615, radius: 60, viewBox: [0.6, 0.5, 0.38, 0.48], visited: false, msg: "Restos de vigas e pedras soltas indicam onde o selo foi rompido." }
-    ];
-
-    function spawnEnemies() {
-      Inimigos.clear();
-      Inimigos.spawn("boitata", 1000, 300);
-      Inimigos.spawn("saci", 300, 560);
-      Inimigos.spawn("cavaleiro", 1100, 360);
-      Inimigos.spawn("jacare", 500, 200);
-    }
-
-    function syncHtmlHud() {
-      const hpFill = document.getElementById("hp-fill");
-      const xpFill = document.getElementById("xp-fill");
-      const t1 = document.getElementById("hud-t1");
-      const t2 = document.getElementById("hud-t2");
-      const r = document.getElementById("hud-right");
-
-      hpFill.style.width = Math.max(0, 100 * player.hp / player.maxHp) + "%";
-      hpFill.style.background = player.hp > 30 ? "#6fbf73" : "#e05347";
-      xpFill.style.width = Math.max(0, Math.min(100, 100 * prog.xp / prog.xpNext)) + "%";
-      t1.textContent = `Elo ${prog.level} · Frag ${prog.xp}/${prog.xpNext} · Libertados ${defeated}`;
-      const sk = SKILLS[prog.selectedSkill] || SKILLS[0];
-      t2.textContent = `${sk.nome} (+${prog.bonusAtk} ATK)`;
-
-      const fila = Inimigos.filaRespawn;
-      if (fila.length) {
-        r.style.display = "block";
-        r.innerHTML = "Renasce:<br>" + fila.map(x => `${(Inimigos.TIPOS[x.tipo] || {}).nome || x.tipo}: ${Math.max(0, x.timer).toFixed(0)}s`).join("<br>");
-      } else {
-        r.style.display = "none";
-      }
-    }
-
-    let hudIntervalId = setInterval(syncHtmlHud, 150);
-
-    function resetRun() {
-      dead = false;
-      defeated = 0;
-      hurtFlash = 0;
-      screenShake = 0;
-      hitStop = 0;
-      fragments.length = 0;
-      slashEffects.length = 0;
-      damagePopups.length = 0;
-      afterImages.length = 0;
-      hotspots.forEach(h => { h.visited = false; });
-      resetJoystick();
-      prog.level = 1;
-      prog.xp = 0;
-      prog.xpNext = 8;
-      prog.totalFrags = 0;
-      prog.skillCd = 0;
-      prog.dashCd = 0;
-      prog.selectedSkill = 0;
-      prog.unlocked = ["corte"];
-      prog.bonusAtk = 0;
-      player.x = 615;
-      player.y = 575;
-      player.vx = 0;
-      player.vy = 0;
-      player.maxHp = 100;
-      player.hp = 100;
-      player.invuln = 0;
-      player.comboStep = 1;
-      player.comboWindow = 0;
-      player.queuedAttack = false;
-      player.target = null;
-      player.pendingSpot = null;
-      player.hitDone = false;
-      player.stuck = 0;
-      setState("idle");
-      spawnEnemies();
-      renderSkillButtonLabel();
-      syncHtmlHud();
-      clearInterval(hudIntervalId);
-      hudIntervalId = setInterval(syncHtmlHud, 150);
-      showToast("Luiz retoma o juramento", 1.5);
-    }
-
-    Inimigos.aoAcertarInimigo = (e, dano) => {
-      spawnDamagePopup(e.x, e.y - e.t.altura - 14, dano, player.comboStep === 3 ? "#7cc4fa" : "#ffe29e");
-    };
-
-    Inimigos.aoAcertarJogador = (e) => {
-      hurtFlash = 0.25;
-      screenShake = 5;
-      spawnBurst(player.x, player.y - 12, 8, "ember");
-      showToast(`${e.t.nome} cobrou o peso!`, 1.1);
-      if (player.hp <= 0 && !dead) {
-        dead = true;
-        openDialog("Luiz cedeu ao peso das promessas. Toque em Fechar para retomar a jornada.");
-      }
-    };
-
-    Inimigos.aoDerrotar = (e) => {
-      defeated++;
-      screenShake = 4.5;
-      const qtd = e.t.frag || 2;
-      spawnFragments(e.x, e.y, qtd);
-      spawnBurst(e.x, e.y - 16, 12, "ember");
-      showToast(`${e.t.nome} libertado! +${qtd} fragmentos • Retorna em ${e.t.respawn || 12}s`, 2.4);
-    };
-
-    Inimigos.aoRenascer = (e) => {
-      spawnBurst(e.x, e.y - 14, 10, "dust");
-      showToast(`${e.t.nome} manifestou-se novamente`, 1.8);
-    };
-
-    spawnEnemies();
-    renderSkillButtonLabel();
-    syncHtmlHud();
-
-    const keys = {};
-    let activeDialog = false;
-    let runToggle = false;
-
-    function setState(newState) {
-      if (player.state === newState) return;
-      player.state = newState;
-      player.animTime = 0;
-    }
-
-    function startComboHit(step) {
-      player.comboStep = step;
-      player.comboWindow = 0.62;
-      player.queuedAttack = false;
-      player.hitDone = false;
-      setState("attack");
-
-      // Avanço curto de combate estilo Stickman Master
-      const lunge = step === 3 ? 16 : 9;
-      if (!collides(player.x + player.facing * lunge, player.y)) {
-        player.x += player.facing * lunge;
-      }
-
-      const slashColor = step === 3 ? "#7cc4fa" : (step === 2 ? "#ffd27d" : "#ffe29e");
-      const slashRadius = step === 3 ? 78 : 64;
-      spawnSlash(player.x, player.y, player.facing, slashRadius, slashColor, step);
-      spawnBurst(player.x + player.facing * 24, player.y - 16, 5, "dust");
-    }
-
-    function triggerAttack() {
-      if (activeDialog || dead) return;
-      player.target = null;
-      player.pendingSpot = null;
-
-      if (player.state === "attack") {
-        if (player.animTime > 0.09) player.queuedAttack = true;
-        return;
-      }
-
-      const nextStep = player.comboWindow > 0 ? ((player.comboStep % 3) + 1) : 1;
-      startComboHit(nextStep);
-    }
-
-    btnRun.addEventListener("click", (e) => {
-      e.stopPropagation();
-      runToggle = !runToggle;
-      btnRun.textContent = runToggle ? "Correr: ON" : "Correr: OFF";
-      btnRun.classList.toggle("active", runToggle);
-    });
-
-    btnDash.addEventListener("click", (e) => {
-      e.stopPropagation();
-      triggerDash();
-    });
-
-    btnCycleSkill.addEventListener("click", (e) => {
-      e.stopPropagation();
-      cycleSkill();
-    });
-
-    btnSkill.addEventListener("click", (e) => {
-      e.stopPropagation();
-      useSkill();
-    });
-
-    btnInteract.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (activeDialog) closeDialog();
-      else checkNearbyHotspot(true);
-    });
-
-    btnAttack.addEventListener("click", (e) => {
-      e.stopPropagation();
-      triggerAttack();
-    });
-
-    window.addEventListener("keydown", (e) => {
-      const k = e.key.toLowerCase();
-      keys[k] = true;
-
-      if (activeDialog) {
-        if (e.key === "Escape" || k === "e" || e.code === "Space" || e.key === "Enter") {
-          e.preventDefault();
-          closeDialog();
-        }
-        return;
-      }
-
-      if (k === "g") DEBUG = !DEBUG;
-      else if (k === "e") checkNearbyHotspot(true);
-      else if (k === "q") useSkill();
-      else if (k === "k" || k === "l") triggerDash();
-      else if (k === "1" || k === "2" || k === "3") {
-        const idx = Number(k) - 1;
-        if (SKILLS[idx]) {
-          prog.selectedSkill = idx;
-          renderSkillButtonLabel();
-          showToast(`Selo selecionado: ${SKILLS[idx].nome}`, 1.2);
-        }
-      } else if (e.code === "Space") {
-        e.preventDefault();
-        triggerAttack();
-      }
-    });
-
-    window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
-    window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; resetJoystick(); });
-
-    dialogCloseEl.addEventListener("click", closeDialog);
-
-    function renderFrontPreview(spot) {
-      if (!spot || !spot.viewBox) {
-        dialogPreviewEl.style.display = "none";
-        return;
-      }
-      const srcImg = frontLoaded ? frontBg : (bgLoaded ? bg : null);
-      if (!srcImg || !srcImg.naturalWidth) {
-        dialogPreviewEl.style.display = "none";
-        return;
-      }
-      const [nx, ny, nw, nh] = spot.viewBox;
-      const sx = Math.max(0, Math.min(srcImg.naturalWidth - 1, nx * srcImg.naturalWidth));
-      const sy = Math.max(0, Math.min(srcImg.naturalHeight - 1, ny * srcImg.naturalHeight));
-      const sw = Math.max(10, Math.min(srcImg.naturalWidth - sx, nw * srcImg.naturalWidth));
-      const sh = Math.max(10, Math.min(srcImg.naturalHeight - sy, nh * srcImg.naturalHeight));
-
-      previewCtx.clearRect(0, 0, dialogPreviewEl.width, dialogPreviewEl.height);
-      previewCtx.drawImage(srcImg, sx, sy, sw, sh, 0, 0, dialogPreviewEl.width, dialogPreviewEl.height);
-      dialogPreviewEl.style.display = "block";
-    }
-
-    function openDialog(text, spot = null) {
-      activeDialog = true;
-      resetJoystick();
-      if (spot && !spot.visited) {
-        spot.visited = true;
-        spawnFragments(spot.x, spot.y, 1);
-      }
-      player.target = null;
-      player.pendingSpot = null;
-      player.vx = 0;
-      player.vy = 0;
-      setState("idle");
-      dialogTextEl.textContent = text;
-      renderFrontPreview(spot);
-      dialogEl.style.display = "block";
-    }
-
-    function closeDialog() {
-      activeDialog = false;
-      dialogEl.style.display = "none";
-      dialogPreviewEl.style.display = "none";
-      if (dead) resetRun();
-    }
-
-    function getCanvasCoords(clientX, clientY) {
-      const rect = canvas.getBoundingClientRect();
-      return {
-        x: ((clientX - rect.left) / rect.width) * canvas.width,
-        y: ((clientY - rect.top) / rect.height) * canvas.height
-      };
-    }
-
-    function findReachablePoint(tx, ty) {
-      if (!collides(tx, ty)) return { x: tx, y: ty };
-      for (let r = 12; r <= 90; r += 12) {
-        for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
-          const cx = Math.max(player.r, Math.min(canvas.width - player.r, tx + Math.cos(a) * r));
-          const cy = Math.max(player.r, Math.min(canvas.height - player.r, ty + Math.sin(a) * r));
-          if (!collides(cx, cy)) return { x: cx, y: cy };
-        }
-      }
-      return { x: tx, y: ty };
-    }
-
-    canvas.addEventListener("pointerdown", (e) => {
-      if (activeDialog || dead || joy.active) return;
-      const pt = getCanvasCoords(e.clientX, e.clientY);
-
-      const clickedSpot = hotspots.find(h => Math.hypot(pt.x - h.x, pt.y - h.y) <= h.radius + 18);
-      if (clickedSpot) {
-        const distToPlayer = Math.hypot(player.x - clickedSpot.x, player.y - clickedSpot.y);
-        if (distToPlayer <= 135) {
-          openDialog(`${clickedSpot.nome}: ${clickedSpot.msg}`, clickedSpot);
-        } else {
-          player.pendingSpot = clickedSpot;
-          player.target = findReachablePoint(clickedSpot.x, clickedSpot.y);
-        }
-        return;
-      }
-
-      if (player.state !== "attack") {
-        player.pendingSpot = null;
-        player.target = findReachablePoint(pt.x, pt.y);
-      }
-    });
-
-    function checkNearbyHotspot(notifyIfNone = false) {
-      const near = hotspots.find(h => Math.hypot(player.x - h.x, player.y - h.y) <= 135);
-      if (near) openDialog(`${near.nome}: ${near.msg}`, near);
-      else if (notifyIfNone) showToast("Aproxime-se de um marco dourado para inspecionar");
-    }
-
-    function collides(nx, ny) {
-      if (nx < player.r || nx > canvas.width - player.r || ny < player.r || ny > canvas.height - player.r) {
-        return true;
-      }
-      return obstacles.some(o => {
-        const closestX = Math.max(o.x, Math.min(nx, o.x + o.w));
-        const closestY = Math.max(o.y, Math.min(ny, o.y + o.h));
-        const dx = nx - closestX;
-        const dy = ny - closestY;
-        return (dx * dx + dy * dy) < (player.r * player.r);
       });
     }
 
-    function moveSmooth(targetVx, targetVy, dt) {
-      const blend = Math.min(1, dt * 13);
-      player.vx += (targetVx - player.vx) * blend;
-      player.vy += (targetVy - player.vy) * blend;
-      const bx = player.x, by = player.y;
-      if (!collides(player.x + player.vx * dt, player.y)) player.x += player.vx * dt; else player.vx = 0;
-      if (!collides(player.x, player.y + player.vy * dt)) player.y += player.vy * dt; else player.vy = 0;
-      return Math.hypot(player.x - bx, player.y - by) > 0.2;
+    function interactAction() {
+      if (game.state !== 'exploring') return;
+      const p = game.player;
+
+      game.enemies.forEach(enemy => {
+        if (enemy.state === 'dead' || enemy.state === 'calmed') return;
+        
+        if (Math.abs(p.x - enemy.x) < 120) {
+          if (enemy.type === 'mob') {
+            startDialogue([
+              { speaker: 'Luiz', text: 'Um Retalho do Véu... É apenas energia caótica escapando. Não há mente aqui para ouvir ou ser ouvida. Preciso dissipá-lo.' }
+            ], null, null);
+          } else if (enemy.type === 'boss') {
+            startDialogue(enemy.dialogue, null, enemy);
+          }
+        }
+      });
     }
 
-    function updateAnimation(dt) {
-      const cfg = animConfig[player.state] || animConfig.idle;
-      player.animTime += dt;
-      if (player.animTime >= cfg.duration) {
-        if (cfg.loop) {
-          player.animTime %= cfg.duration;
-        } else if (player.state === "attack") {
-          if (player.queuedAttack) {
-            const nextStep = (player.comboStep % 3) + 1;
-            startComboHit(nextStep);
-          } else {
-            setState("idle");
-          }
-        } else {
-          player.animTime = cfg.duration;
-        }
+    function createParticles(x, y, color) {
+      for(let i=0; i<10; i++) {
+        game.particles.push({
+          x: x, y: y,
+          vx: (Math.random() - 0.5) * 10,
+          vy: (Math.random() - 0.5) * 10,
+          life: 1, color: color
+        });
       }
     }
 
-    function update(dt) {
-      if (hitStop > 0) {
-        hitStop = Math.max(0, hitStop - dt);
-        updateCombatEffects(dt * 0.4);
-        return;
-      }
+    // ============================================
+    // UPDATE
+    // ============================================
+    function update() {
+      if (game.state !== 'exploring') return;
+      
+      const p = game.player;
+      const groundY = canvas.height - 60;
+      game.groundY = groundY;
 
-      if (hurtFlash > 0) hurtFlash -= dt;
-      if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 26);
-      if (player.dustCd > 0) player.dustCd -= dt;
-      if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
-      if (player.comboWindow > 0) player.comboWindow = Math.max(0, player.comboWindow - dt);
-      if (prog.dashCd > 0) {
-        prog.dashCd = Math.max(0, prog.dashCd - dt);
-        btnDash.style.opacity = prog.dashCd > 0 ? "0.6" : "1";
-      }
-      if (prog.skillCd > 0) {
-        prog.skillCd = Math.max(0, prog.skillCd - dt);
-        updateSkillButtonLabel();
-      }
-
-      updateParticles(dt);
-      updateFragments(dt);
-      updateCombatEffects(dt);
-
-      if (!activeDialog && !dead) {
-        Inimigos.update(dt, player, collides, prog.level);
-      }
-
-      if (activeDialog || dead) {
-        updateAnimation(dt);
-        return;
-      }
-
-      if (player.state === "attack") {
-        player.vx *= 0.8; player.vy *= 0.8;
-        if (!player.hitDone && player.animTime >= 0.06) {
-          player.hitDone = true;
-          const mult = player.comboStep === 3 ? 1.55 : (player.comboStep === 2 ? 1.2 : 1.0);
-          const dmg = Math.round((12 + prog.bonusAtk) * mult);
-          const alcance = player.comboStep === 3 ? 98 : 86;
-          const kb = player.comboStep === 3 ? 210 : 140;
-          const hits = Inimigos.golpe(player, alcance, dmg, kb);
-          if (hits > 0) {
-            screenShake = player.comboStep === 3 ? 4.5 : 2.8;
-            if (player.comboStep === 3) hitStop = 0.032;
-            spawnBurst(player.x + player.facing * 34, player.y - 18, 6, "ember");
-          }
-        }
-        updateAnimation(dt);
-        return;
-      }
-
-      let vx = 0, vy = 0;
-      if (keys["arrowleft"] || keys["a"]) vx -= 1;
-      if (keys["arrowright"] || keys["d"]) vx += 1;
-      if (keys["arrowup"] || keys["w"]) vy -= 1;
-      if (keys["arrowdown"] || keys["s"]) vy += 1;
-
-      const hasJoyInput = joy.active && (Math.abs(joy.x) > 0.05 || Math.abs(joy.y) > 0.05);
-      if (hasJoyInput) {
-        vx = joy.x;
-        vy = joy.y;
-      }
-
-      const isRunning = Boolean(keys["shift"]) || runToggle;
-      const isCrouching = Boolean(keys["c"] || keys["control"]);
-
-      if (vx !== 0 || vy !== 0) {
-        player.target = null;
-        player.pendingSpot = null;
-        if (vx < -0.08) player.facing = -1;
-        if (vx > 0.08) player.facing = 1;
-
-        const len = Math.min(1, Math.hypot(vx, vy));
-        const ux = vx / (Math.hypot(vx, vy) || 1);
-        const uy = vy / (Math.hypot(vx, vy) || 1);
-        const speed = (isRunning ? player.runSpeed : player.walkSpeed) * (hasJoyInput ? Math.max(0.45, len) : 1);
-        const moved = moveSmooth(ux * speed, uy * speed, dt);
-        setState(isRunning ? "run" : "walk");
-        if (moved && isRunning && player.dustCd <= 0) {
-          player.dustCd = 0.2;
-          spawnBurst(player.x, player.y, 2, "dust");
-        }
-      } else if (player.target) {
-        const dx = player.target.x - player.x;
-        const dy = player.target.y - player.y;
-        const dist = Math.hypot(dx, dy);
-
-        if (player.pendingSpot && Math.hypot(player.x - player.pendingSpot.x, player.y - player.pendingSpot.y) <= 130) {
-          const s = player.pendingSpot;
-          player.pendingSpot = null;
-          openDialog(`${s.nome}: ${s.msg}`, s);
-          return;
-        }
-
-        if (dist < 6) {
-          player.target = null;
-          player.vx = 0; player.vy = 0;
-          setState("idle");
-        } else {
-          if (dx < -2) player.facing = -1;
-          if (dx > 2) player.facing = 1;
-          const run = isRunning || dist > 220;
-          const speed = run ? player.runSpeed : player.walkSpeed;
-          const bx = player.x, by = player.y;
-          moveSmooth((dx / dist) * speed, (dy / dist) * speed, dt);
-          setState(run ? "run" : "walk");
-          if (run && player.dustCd <= 0) {
-            player.dustCd = 0.22;
-            spawnBurst(player.x, player.y, 2, "dust");
-          }
-
-          if (Math.hypot(player.x - bx, player.y - by) < speed * dt * 0.1) {
-            player.stuck += dt;
-            if (player.stuck > 0.45) {
-              if (player.pendingSpot && Math.hypot(player.x - player.pendingSpot.x, player.y - player.pendingSpot.y) <= 155) {
-                const s = player.pendingSpot;
-                player.pendingSpot = null;
-                player.target = null;
-                player.stuck = 0;
-                openDialog(`${s.nome}: ${s.msg}`, s);
-                return;
-              }
-              player.target = null;
-              player.pendingSpot = null;
-              player.stuck = 0;
-            }
-          } else {
-            player.stuck = 0;
-          }
-        }
+      // Movimento Jogador
+      if (p.isAttacking) {
+        p.attackTimer--;
+        if (p.attackTimer <= 0) p.isAttacking = false;
       } else {
-        player.vx *= 0.75;
-        player.vy *= 0.75;
-        if (isCrouching) setState("crouch");
-        else setState("idle");
+        if (game.keys.left) { p.x -= p.speed; p.facing = -1; p.animTimer++; }
+        else if (game.keys.right) { p.x += p.speed; p.facing = 1; p.animTimer++; }
+        else { p.animTimer = 0; p.frameX = 0; }
+      }
+      
+      p.x = Math.max(0, Math.min(game.worldWidth - p.w, p.x));
+      p.y = groundY - p.h;
+
+      if (p.invulnerableTimer > 0) p.invulnerableTimer--;
+
+      // Câmera
+      const targetCam = p.x - canvas.width / 2;
+      game.cameraX += (targetCam - game.cameraX) * 0.1;
+      game.cameraX = Math.max(0, Math.min(game.worldWidth - canvas.width, game.cameraX));
+
+      // Animação do Luiz
+      if ((game.keys.left || game.keys.right) && !p.isAttacking) {
+        if (p.animTimer % 8 === 0) p.frameX = (p.frameX + 1) % 7;
+        p.frameY = 1; 
+      } else if (p.isAttacking) {
+        p.frameY = 5;
+      } else {
+        p.frameY = 0;
       }
 
-      updateAnimation(dt);
+      // Partículas
+      game.particles.forEach((part, index) => {
+        part.x += part.vx;
+        part.y += part.vy;
+        part.life -= 0.05;
+        if (part.life <= 0) game.particles.splice(index, 1);
+      });
+
+      // Lógica de Inimigos
+      game.enemies.forEach(enemy => {
+        if (enemy.state === 'dead' || enemy.state === 'calmed') return;
+
+        if (enemy.type === 'mob' && Math.abs(p.x - enemy.x) < 200 && hudStatus.textContent !== 'Cuidado: Retalho do Véu') {
+           hudStatus.textContent = 'Cuidado: Retalho do Véu';
+        }
+
+        // Patrulha
+        if (enemy.speed > 0) {
+          enemy.x += enemy.speed * enemy.direction;
+          if (enemy.x > enemy.patrolEnd) enemy.direction = -1;
+          if (enemy.x < enemy.patrolStart) enemy.direction = 1;
+        }
+
+        // Dano por contato
+        const dist = Math.abs(p.x - enemy.x);
+        if (dist < 60 && p.invulnerableTimer <= 0) {
+           if (enemy.type === 'mob' || enemy.state === 'provoked') {
+             p.hp -= 10;
+             hudHp.textContent = Math.floor(p.hp);
+             p.invulnerableTimer = 60; 
+             
+             if (p.x < enemy.x) p.x -= 40; else p.x += 40;
+             createParticles(p.x + p.w/2, p.y + p.h/2, '#ffaa00');
+
+             if (p.hp <= 0) gameOver();
+           }
+        }
+      });
     }
 
-    function drawPlayerEntity() {
-      // Sombra no solo
-      ctx.beginPath();
-      ctx.ellipse(player.x, player.y + 2, 16, 6, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
-      ctx.fill();
-
-      const cfg = animConfig[player.state] || animConfig.idle;
-      const t = Math.min(1, player.animTime / cfg.duration);
-      const phase = (player.animTime / cfg.duration) * Math.PI * 2;
-
-      const crouchOffset = player.state === "crouch" ? 13 : Math.sin(phase) * (player.state === "idle" ? 1.5 : 2.5);
-      const hipY = -22 + crouchOffset;
-      const shoulderY = -43 + crouchOffset;
-      const headY = -55 + crouchOffset;
-
-      let legSwing = 0;
-      let armSwing = 0;
-      let swordAngle = -0.65;
-
-      if (player.state === "walk") {
-        legSwing = Math.sin(phase) * 11;
-        armSwing = -Math.sin(phase) * 9;
-      } else if (player.state === "run") {
-        legSwing = Math.sin(phase) * 17;
-        armSwing = -Math.sin(phase) * 15;
-      } else if (player.state === "crouch") {
-        legSwing = 7;
-        armSwing = 4;
-      } else if (player.state === "attack") {
-        const atkPhase = Math.sin(t * Math.PI);
-        legSwing = atkPhase * 9;
-        armSwing = -atkPhase * 13;
-        if (player.comboStep === 2) swordAngle = 1.0 - t * 2.3;
-        else if (player.comboStep === 3) swordAngle = -0.15 + atkPhase * 0.25;
-        else swordAngle = -1.25 + t * 2.45;
-      }
-
-      // Silhueta sombria de Luiz com brilho espiritual
-      const bodyFill = hurtFlash > 0 ? "#ff7b6b" : "#1a1512";
-      const rimColor = player.invuln > 0 ? "#8ce0a8" : (player.state === "attack" ? "#ffe29e" : "#c8a97e");
-
-      ctx.save();
-      if (player.invuln > 0) ctx.globalAlpha = 0.78;
-      ctx.translate(player.x, player.y);
-      ctx.scale(player.facing, 1);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-
-      // Cachecol / manto esvoaçante de Luiz
-      const scarfWave = Math.sin(worldTime * 8 + player.x * 0.05) * 3;
-      ctx.strokeStyle = "#8c3b2b";
-      ctx.lineWidth = 4.2;
-      ctx.beginPath();
-      ctx.moveTo(-2, shoulderY + 1);
-      ctx.quadraticCurveTo(-13, shoulderY + 5 + scarfWave, -21, shoulderY + 11 - scarfWave);
-      ctx.stroke();
-
-      function drawLimb(x1, y1, x2, y2, width) {
-        ctx.strokeStyle = rimColor;
-        ctx.lineWidth = width + 2.4;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-
-        ctx.strokeStyle = bodyFill;
-        ctx.lineWidth = width;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      }
-
-      // Perna de trás e braço de trás
-      drawLimb(0, hipY, -legSwing * 0.85, -2 + (player.state === "crouch" ? 3 : 0), 4.2);
-      drawLimb(0, shoulderY + 2, -armSwing * 0.75, hipY + 3, 3.8);
-
-      // Tronco
-      drawLimb(0, hipY, 0, shoulderY, 5);
-
-      // Livro das Promessas preso ao cinto
-      ctx.fillStyle = "#6e4726";
-      ctx.strokeStyle = "#e0b458";
-      ctx.lineWidth = 1.2;
-      ctx.fillRect(-7, hipY - 4, 6, 8);
-      ctx.strokeRect(-7, hipY - 4, 6, 8);
-
-      // Perna da frente
-      drawLimb(0, hipY, legSwing, -2 + (player.state === "crouch" ? 3 : 0), 4.4);
-
-      // Braço da frente + lâmina espiritual
-      const handX = 8 + armSwing * 0.65;
-      const handY = hipY + 1 - Math.abs(armSwing) * 0.25;
-      drawLimb(0, shoulderY + 2, handX, handY, 4);
-
-      const bladeLen = player.state === "attack" ? (player.comboStep === 3 ? 28 : 24) : 19;
-      const bx = handX + Math.cos(swordAngle) * bladeLen;
-      const by = handY + Math.sin(swordAngle) * bladeLen;
-      ctx.strokeStyle = "#120f0c";
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.moveTo(handX, handY);
-      ctx.lineTo(bx, by);
-      ctx.stroke();
-
-      ctx.strokeStyle = player.comboStep === 3 && player.state === "attack" ? "#7cc4fa" : "#ffe29e";
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(handX, handY);
-      ctx.lineTo(bx, by);
-      ctx.stroke();
-
-      // Cabeça Stickman Sombria
-      ctx.beginPath();
-      ctx.arc(2, headY, 8.5, 0, Math.PI * 2);
-      ctx.fillStyle = bodyFill;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = rimColor;
-      ctx.stroke();
-
-      // Olho luminoso de Luiz
-      ctx.fillStyle = "#ffe29e";
-      ctx.beginPath();
-      ctx.arc(5.2, headY - 1, 1.7, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
+    function gameOver() {
+      game.state = 'gameover';
+      alert("A energia do véu consumiu Luiz. A força não resolve tudo.");
+      game.player.hp = 100; 
+      hudHp.textContent = 100; 
+      game.player.x = 100;
+      game.state = 'exploring';
     }
 
-    function drawBuiltTerrain() {
-      ctx.save();
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      for (const path of trails) {
-        ctx.strokeStyle = "rgba(56, 39, 23, 0.34)";
-        ctx.lineWidth = 30;
-        ctx.beginPath();
-        path.forEach(([px, py], i) => i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py));
-        ctx.stroke();
+    // ============================================
+    // RENDER
+    // ============================================
+    function render() {
+      const W = canvas.width;
+      const H = canvas.height;
+      const groundY = H - 60;
 
-        ctx.strokeStyle = "rgba(138, 107, 72, 0.22)";
-        ctx.lineWidth = 16;
-        ctx.beginPath();
-        path.forEach(([px, py], i) => i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py));
-        ctx.stroke();
+      ctx.clearRect(0, 0, W, H);
+
+      if (images.cenario) {
+        ctx.drawImage(images.cenario, -game.cameraX * 0.5, 0, W * 1.5, H);
+      } else {
+        ctx.fillStyle = '#2b2519';
+        ctx.fillRect(0, 0, W, H);
       }
 
-      for (const p of puddles) {
-        const shim = 0.85 + Math.sin(worldTime * 3 + p.x * 0.02) * 0.15;
-        ctx.fillStyle = `rgba(54, 88, 102, ${0.42 * shim})`;
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
-        ctx.fill();
+      game.enemies.forEach(enemy => {
+        if (enemy.state === 'dead') return;
+        const ex = enemy.x - game.cameraX;
+        if (ex < -200 || ex > W + 200) return;
 
-        ctx.strokeStyle = `rgba(170, 212, 226, ${0.32 * shim})`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.ellipse(p.x - 4, p.y - 2, p.rx * 0.55, p.ry * 0.4, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+        const floatY = Math.sin(Date.now() / 300) * 10;
+        
+        if (enemy.type === 'mob' && images.veu) {
+            const flip = (game.player.x < enemy.x) ? -1 : 1; 
+            ctx.save();
+            if (flip === 1) {
+                ctx.translate(ex + enemy.w, groundY - enemy.h + floatY);
+                ctx.scale(-1, 1);
+                ctx.drawImage(images.veu, 0, 0, enemy.w, enemy.h);
+            } else {
+                ctx.drawImage(images.veu, ex, groundY - enemy.h + floatY, enemy.w, enemy.h);
+            }
+            ctx.restore();
+        } else {
+            ctx.fillStyle = enemy.color;
+            ctx.beginPath();
+            ctx.ellipse(ex + enemy.w/2, groundY - enemy.h/2 + floatY, enemy.w/2, enemy.h/2, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
 
-      for (const w of stoneWalls) {
-        ctx.fillStyle = "rgba(0,0,0,0.32)";
-        ctx.fillRect(w.x + 2, w.y + 8, w.w, w.h);
+        if (enemy.state === 'provoked' || enemy.state === 'idle') {
+          ctx.fillStyle = '#000';
+          ctx.fillRect(ex, groundY - enemy.h - 40, enemy.w, 10);
+          ctx.fillStyle = '#ff3333';
+          ctx.fillRect(ex, groundY - enemy.h - 40, enemy.w * (enemy.hp / enemy.maxHp), 10);
+          
+          ctx.fillStyle = '#fff';
+          ctx.font = '14px Georgia';
+          ctx.textAlign = 'center';
+          ctx.fillText(enemy.name, ex + enemy.w/2, groundY - enemy.h - 50);
+          ctx.textAlign = 'left';
+        }
+      });
 
-        ctx.fillStyle = "#5c5349";
-        ctx.fillRect(w.x, w.y, w.w, w.h);
-        ctx.strokeStyle = "#2d261f";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(w.x, w.y, w.w, w.h);
+      game.particles.forEach(part => {
+        ctx.fillStyle = `rgba(255, 100, 100, ${part.life})`;
+        ctx.fillRect(part.x - game.cameraX, part.y, 5, 5);
+      });
 
-        ctx.strokeStyle = "rgba(255, 236, 205, 0.14)";
-        ctx.beginPath();
-        ctx.moveTo(w.x + 2, w.y + 3);
-        ctx.lineTo(w.x + w.w - 2, w.y + 3);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    function drawWorldProps() {
-      drawBuiltTerrain();
-
-      for (const lm of landmarks) {
-        const pulse = 1 + Math.sin(worldTime * 2.2 + lm.x * 0.01) * 0.08;
-        const grad = ctx.createRadialGradient(lm.x, lm.y, 4, lm.x, lm.y, lm.r * pulse);
-        grad.addColorStop(0, lm.color);
-        grad.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(lm.x, lm.y, lm.r * pulse, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      for (const b of bushes) {
-        const ox = Math.sin(worldTime * 2.1 + b.sway) * 2.5;
+      const px = game.player.x - game.cameraX;
+      const py = groundY - game.player.h;
+      
+      if (images.luiz) {
+        const spriteW = images.luiz.width / 7; 
+        const spriteH = images.luiz.height / 8;
+        
         ctx.save();
-        ctx.fillStyle = "rgba(0,0,0,0.28)";
-        ctx.beginPath();
-        ctx.ellipse(b.x, b.y + 5, b.r * 0.9, 5, 0, 0, Math.PI * 2);
-        ctx.fill();
+        if (game.player.invulnerableTimer > 0 && Math.floor(Date.now()/100) % 2 === 0) {
+            ctx.globalAlpha = 0.5;
+        }
 
-        ctx.fillStyle = "#3f592c";
-        ctx.beginPath();
-        ctx.arc(b.x + ox, b.y - 2, b.r * 0.78, 0, Math.PI * 2);
-        ctx.arc(b.x + ox - 7, b.y + 1, b.r * 0.58, 0, Math.PI * 2);
-        ctx.arc(b.x + ox + 7, b.y + 1, b.r * 0.58, 0, Math.PI * 2);
-        ctx.fill();
+        if (game.player.facing === -1) {
+          ctx.translate(px + game.player.w, py);
+          ctx.scale(-1, 1);
+          ctx.drawImage(images.luiz, game.player.frameX * spriteW, game.player.frameY * spriteH, spriteW, spriteH, 0, 0, game.player.w, game.player.h);
+        } else {
+          ctx.drawImage(images.luiz, game.player.frameX * spriteW, game.player.frameY * spriteH, spriteW, spriteH, px, py, game.player.w, game.player.h);
+        }
         ctx.restore();
       }
-
-      for (let idx = 0; idx < braziers.length; idx++) {
-        const br = braziers[idx];
-        const flicker = Math.sin(worldTime * 9 + idx * 1.7) * 2.2;
-        const glow = ctx.createRadialGradient(br.x, br.y - 6, 2, br.x, br.y - 6, 52 + flicker);
-        glow.addColorStop(0, "rgba(255, 178, 72, 0.38)");
-        glow.addColorStop(1, "rgba(255, 110, 30, 0)");
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(br.x, br.y - 6, 52 + flicker, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#4a3f35";
-        ctx.beginPath();
-        ctx.ellipse(br.x, br.y + 2, 11, 5, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#ff8826";
-        ctx.beginPath();
-        ctx.moveTo(br.x - 5, br.y + 1);
-        ctx.quadraticCurveTo(br.x, br.y - 13 - flicker, br.x + 5, br.y + 1);
-        ctx.fill();
-
-        ctx.fillStyle = "#ffe07d";
-        ctx.beginPath();
-        ctx.moveTo(br.x - 2.5, br.y + 1);
-        ctx.quadraticCurveTo(br.x, br.y - 7 - flicker * 0.6, br.x + 2.5, br.y + 1);
-        ctx.fill();
-      }
     }
 
-    function drawAtmosphere() {
-      for (const band of fogBands) {
-        const grad = ctx.createLinearGradient(band.x, band.y, band.x + band.w, band.y);
-        grad.addColorStop(0, "rgba(225, 214, 192, 0)");
-        grad.addColorStop(0.5, `rgba(225, 214, 192, ${band.alpha})`);
-        grad.addColorStop(1, "rgba(225, 214, 192, 0)");
-        ctx.fillStyle = grad;
-        ctx.fillRect(band.x, band.y, band.w, band.h);
-      }
-
-      ctx.drawImage(vigCanvas, 0, 0);
-
-      const levelGlow = Math.min(0.12, (prog.level - 1) * 0.03);
-      if (levelGlow > 0) {
-        ctx.fillStyle = `rgba(124, 196, 250, ${levelGlow})`;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-    }
-
-    function drawHud() {}
-
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.save();
-
-      if (screenShake > 0) {
-        const sx = (Math.random() - 0.5) * screenShake * 2;
-        const sy = (Math.random() - 0.5) * screenShake * 2;
-        ctx.translate(sx, sy);
-      }
-
-      if (bgLoaded) {
-        ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
-      } else {
-        ctx.fillStyle = "#2d231a";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-
-      drawWorldProps();
-
-      if (player.target) {
-        ctx.beginPath();
-        ctx.arc(player.target.x, player.target.y, 8, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(255, 226, 158, 0.85)";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
-
-      let hasNearSpot = false;
-      for (const h of hotspots) {
-        const near = Math.hypot(player.x - h.x, player.y - h.y) <= 135;
-        if (near) hasNearSpot = true;
-        const pulse = near ? (Math.sin(worldTime * 5) * 2.5) : 0;
-        ctx.beginPath();
-        ctx.arc(h.x, h.y, (near ? 13 : 8) + pulse, 0, Math.PI * 2);
-        ctx.fillStyle = h.visited
-          ? (near ? "rgba(140, 215, 160, 0.95)" : "rgba(140, 215, 160, 0.55)")
-          : (near ? "rgba(255, 210, 110, 0.95)" : "rgba(255, 210, 110, 0.5)");
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = "#2b1d0e";
-        ctx.stroke();
-      }
-
-      btnInteract.style.opacity = hasNearSpot ? "1" : "0.6";
-
-      drawFragments();
-
-      const drawables = [
-        ...Inimigos.lista.map(e => ({ y: e.y, render: () => Inimigos.drawEntity(ctx, e) })),
-        { y: player.y, render: drawPlayerEntity }
-      ].sort((a, b) => a.y - b.y);
-
-      for (const item of drawables) {
-        item.render();
-      }
-
-      drawCombatEffects();
-      drawCanopiesAbove();
-      drawParticles();
-      drawAtmosphere();
-      drawHud();
-
-      if (hurtFlash > 0) {
-        ctx.fillStyle = `rgba(224, 83, 71, ${hurtFlash * 0.8})`;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-
-      if (DEBUG) {
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = "rgba(255,0,0,0.8)";
-        obstacles.forEach(o => ctx.strokeRect(o.x, o.y, o.w, o.h));
-        ctx.strokeStyle = "rgba(0,255,255,0.8)";
-        hotspots.forEach(h => { ctx.beginPath(); ctx.arc(h.x, h.y, 135, 0, Math.PI * 2); ctx.stroke(); });
-        ctx.strokeStyle = "rgba(120,255,120,0.8)";
-        canopyOverlays.forEach(c => ctx.strokeRect(c.x, c.y, c.w, c.h));
-        ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.stroke();
-      }
-
-      ctx.restore();
-
-      const info = [];
-      if (bgError) info.push(`Erro ao carregar '${MAP_FILE}'`);
-      if (Inimigos.IMG.complete && !Inimigos.IMG.naturalWidth) info.push("Erro ao carregar 'criaturas.png'");
-      if (DEBUG) {
-        info.push(`Pos: ${Math.round(player.x)},${Math.round(player.y)} | Elo: ${prog.level} | Combo: ${player.comboStep}`);
-      }
-      statusEl.textContent = info.join(" • ");
-    }
-
-    Object.assign(window, {
-      player, prog, SKILLS, useSkill, triggerDash, showToast, updateSkillButtonLabel
-    });
-
-    let last = performance.now();
-    function loop(now) {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      update(dt);
-      draw();
+    function loop() {
+      update();
+      render();
       requestAnimationFrame(loop);
     }
-    requestAnimationFrame(loop);
+    loop();
   </script>
 </body>
 </html>
