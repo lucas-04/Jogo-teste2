@@ -7,7 +7,7 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body {
-      background: #14110e;
+      background: #120f0c;
       color: #f3ead8;
       font-family: system-ui, -apple-system, sans-serif;
       display: flex;
@@ -18,10 +18,10 @@
       padding: 8px;
       gap: 6px;
     }
-    .game-wrap { position: relative; width: 100%; max-width: 1100px; aspect-ratio: 16 / 9; }
+    .game-wrap { position: relative; width: 100%; max-width: 1120px; aspect-ratio: 16 / 9; }
     canvas {
       width: 100%; height: 100%; display: block;
-      border: 2px solid #6b5338; border-radius: 8px; background: #3b2f23;
+      border: 2px solid #785c3b; border-radius: 8px; background: #2d231a;
       touch-action: none; image-rendering: pixelated;
     }
     .hud-top { font-size: 12px; opacity: 0.92; text-align: center; }
@@ -31,15 +31,17 @@
       display: flex; justify-content: space-between; align-items: flex-end;
       pointer-events: none; z-index: 5;
     }
-    .btn-group { display: flex; gap: 8px; pointer-events: auto; }
+    .btn-group { display: flex; gap: 7px; pointer-events: auto; flex-wrap: wrap; max-width: 52%; }
+    .btn-group.right { justify-content: flex-end; }
     .ctrl-btn {
-      background: rgba(35, 28, 21, 0.9); color: #f3ead8;
+      background: rgba(32, 25, 18, 0.92); color: #f3ead8;
       border: 1.5px solid #9c7a50; border-radius: 10px;
-      padding: 10px 14px; font-size: 13px; font-weight: 600;
+      padding: 9px 12px; font-size: 12px; font-weight: 600;
       touch-action: none; cursor: pointer;
     }
     .ctrl-btn:active, .ctrl-btn.active { background: rgba(140, 109, 70, 0.95); }
     .ctrl-btn.interact { border-color: #e0b458; color: #ffe29e; }
+    .ctrl-btn.skill { border-color: #7cc4fa; color: #bfe5ff; }
     #dialog {
       position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%);
       display: none; width: min(92%, 680px);
@@ -47,9 +49,7 @@
       padding: 12px 14px; line-height: 1.45; font-size: 14px; z-index: 10;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
     }
-    .dialog-body {
-      display: flex; gap: 12px; align-items: center;
-    }
+    .dialog-body { display: flex; gap: 12px; align-items: center; }
     #dialog-preview {
       width: 132px; height: 76px; flex: 0 0 auto;
       border-radius: 6px; border: 1px solid #7d613e;
@@ -64,7 +64,7 @@
   </style>
 </head>
 <body>
-  <div class="hud-top">Toque no mapa para andar • Botões ou teclado (WASD / Shift / E / Espaço) • G = debug</div>
+  <div class="hud-top">Toque para andar • Botões ou WASD / Shift / E / Espaço / Q (Habilidade) • G = debug</div>
   <div id="status-msg"></div>
 
   <div class="game-wrap">
@@ -82,8 +82,9 @@
       <div class="btn-group">
         <button class="ctrl-btn" id="btn-run" type="button">Correr: OFF</button>
         <button class="ctrl-btn" id="btn-crouch" type="button">Agachar</button>
+        <button class="ctrl-btn skill" id="btn-skill" type="button">Hab: --</button>
       </div>
-      <div class="btn-group">
+      <div class="btn-group right">
         <button class="ctrl-btn interact" id="btn-interact" type="button">Interagir</button>
         <button class="ctrl-btn" id="btn-attack" type="button">Atacar</button>
       </div>
@@ -96,39 +97,39 @@
       const ATLAS = {
         serpente: {
           anim: {
-            idle:  { f: [[20,12,131,151],[161,17,116,147],[287,14,108,145],[401,18,107,141],[518,17,108,141],[640,20,146,135]], fps: 6, loop: true },
-            atk:   { f: [[13,179,107,117],[120,188,139,108],[259,177,187,113],[446,175,144,113],[590,176,194,114]], fps: 9, loop: false },
-            move:  { f: [[13,296,181,138],[194,307,179,122],[373,303,169,125],[549,305,239,122]], fps: 7, loop: true },
-            morte: { f: [[12,432,152,84],[167,442,121,74],[295,452,216,64],[517,470,146,46],[667,472,119,43]], fps: 7, loop: false }
+            idle:  { f: [[20,12,131,151],[161,17,116,147],[287,14,108,145],[401,18,107,141],[518,17,108,141],[640,20,146,135]], fps: 4.5, loop: true },
+            atk:   { f: [[13,179,107,117],[120,188,139,108],[259,177,187,113],[446,175,144,113],[590,176,194,114]], fps: 7, loop: false },
+            move:  { f: [[13,296,181,138],[194,307,179,122],[373,303,169,125],[549,305,239,122]], fps: 5, loop: true },
+            morte: { f: [[12,432,152,84],[167,442,121,74],[295,452,216,64],[517,470,146,46],[667,472,119,43]], fps: 5.5, loop: false }
           },
           olha: -1, refH: 143
         },
         jacare: {
           anim: {
-            idle:  { f: [[12,524,153,188],[165,524,135,185],[300,547,138,163],[438,543,127,166],[565,549,167,158]], fps: 5, loop: true },
-            atk:   { f: [[11,712,151,157],[162,713,138,157],[300,714,138,156],[438,716,137,154],[575,716,226,154]], fps: 8, loop: false },
-            move:  { f: [[12,524,153,188],[165,524,135,185],[300,547,138,163],[438,543,127,166],[565,549,167,158]], fps: 6, loop: true },
-            esp:   { f: [[10,875,155,134],[165,870,150,138],[315,870,125,138],[440,870,167,138]], fps: 7, loop: false },
-            morte: { f: [[607,870,191,136]], fps: 4, loop: false }
+            idle:  { f: [[12,524,153,188],[165,524,135,185],[300,547,138,163],[438,543,127,166],[565,549,167,158]], fps: 4, loop: true },
+            atk:   { f: [[11,712,151,157],[162,713,138,157],[300,714,138,156],[438,716,137,154],[575,716,226,154]], fps: 6.5, loop: false },
+            move:  { f: [[12,524,153,188],[165,524,135,185],[300,547,138,163],[438,543,127,166],[565,549,167,158]], fps: 4.5, loop: true },
+            esp:   { f: [[10,875,155,134],[165,870,150,138],[315,870,125,138],[440,870,167,138]], fps: 5.5, loop: false },
+            morte: { f: [[607,870,191,136]], fps: 3.5, loop: false }
           },
           olha: 1, refH: 166
         },
         cavaleiro: {
           anim: {
-            idle:  { f: [[826,9,149,159],[985,9,140,162]], fps: 5, loop: true },
-            move:  { f: [[812,175,144,152],[958,175,146,152],[1115,175,150,152],[1268,184,110,143],[1378,175,137,150]], fps: 9, loop: true },
-            atk:   { f: [[803,335,151,146],[960,335,141,146],[1104,336,144,142],[1248,342,171,135],[1419,333,111,149]], fps: 10, loop: false },
-            morte: { f: [[810,497,123,95],[947,496,125,98],[1100,513,140,72],[1247,519,134,73],[1389,531,137,65]], fps: 7, loop: false }
+            idle:  { f: [[826,9,149,159],[985,9,140,162]], fps: 4, loop: true },
+            move:  { f: [[812,175,144,152],[958,175,146,152],[1115,175,150,152],[1268,184,110,143],[1378,175,137,150]], fps: 6.5, loop: true },
+            atk:   { f: [[803,335,151,146],[960,335,141,146],[1104,336,144,142],[1248,342,171,135],[1419,333,111,149]], fps: 7.5, loop: false },
+            morte: { f: [[810,497,123,95],[947,496,125,98],[1100,513,140,72],[1247,519,134,73],[1389,531,137,65]], fps: 5.5, loop: false }
           },
           olha: 1, refH: 160
         },
         saci: {
           anim: {
-            idle:  { f: [[815,626,104,124],[932,634,90,118],[1022,625,118,126]], fps: 5, loop: true },
-            move:  { f: [[815,626,104,124],[932,634,90,118],[1022,625,118,126],[1163,625,96,122],[1274,629,117,121],[1405,627,120,133]], fps: 8, loop: true },
-            atk:   { f: [[800,776,139,123],[948,771,121,137],[1077,774,163,134],[1249,767,150,141],[1407,789,119,118]], fps: 10, loop: false },
-            esp:   { f: [[815,916,166,98],[981,908,126,105],[1110,908,121,105]], fps: 8, loop: false },
-            morte: { f: [[1245,908,126,102],[1384,938,126,68]], fps: 5, loop: false }
+            idle:  { f: [[815,626,104,124],[932,634,90,118],[1022,625,118,126]], fps: 4, loop: true },
+            move:  { f: [[815,626,104,124],[932,634,90,118],[1022,625,118,126],[1163,625,96,122],[1274,629,117,121],[1405,627,120,133]], fps: 6, loop: true },
+            atk:   { f: [[800,776,139,123],[948,771,121,137],[1077,774,163,134],[1249,767,150,141],[1407,789,119,118]], fps: 7.5, loop: false },
+            esp:   { f: [[815,916,166,98],[981,908,126,105],[1110,908,121,105]], fps: 6, loop: false },
+            morte: { f: [[1245,908,126,102],[1384,938,126,68]], fps: 4.5, loop: false }
           },
           olha: 1, refH: 124
         }
@@ -138,46 +139,61 @@
       IMG.crossOrigin = "anonymous";
       IMG.src = "criaturas.png";
 
+      // Velocidades ajustadas para ritmo calmo e legível
       const TIPOS = {
-        boitata:   { sheet: "serpente",  nome: "Boitatá",     hp: 60, vel: 65,  alc: 95,  dano: 8,  cd: 1.7, altura: 90,  hit: 2, ronda: 130 },
-        jacare:    { sheet: "jacare",    nome: "Jacaré-xamã", hp: 50, vel: 42,  alc: 190, dano: 7,  cd: 2.3, altura: 100, hit: 4, ronda: 95  },
-        cavaleiro: { sheet: "cavaleiro", nome: "Cavaleiro",    hp: 80, vel: 110, alc: 80,  dano: 10, cd: 1.9, altura: 100, hit: 3, ronda: 140 },
-        saci:      { sheet: "saci",      nome: "Saci",         hp: 35, vel: 125, alc: 65,  dano: 5,  cd: 1.3, altura: 70,  hit: 1, ronda: 150 }
+        boitata:   { sheet: "serpente",  nome: "Boitatá",     hp: 60, vel: 42, alc: 92,  dano: 7,  cd: 2.1, altura: 90,  hit: 2, ronda: 140, frag: 3, respawn: 11 },
+        jacare:    { sheet: "jacare",    nome: "Jacaré-xamã", hp: 50, vel: 28, alc: 185, dano: 6,  cd: 2.6, altura: 100, hit: 4, ronda: 105, frag: 3, respawn: 13 },
+        cavaleiro: { sheet: "cavaleiro", nome: "Cavaleiro",    hp: 80, vel: 68, alc: 78,  dano: 9,  cd: 2.2, altura: 100, hit: 3, ronda: 150, frag: 4, respawn: 14 },
+        saci:      { sheet: "saci",      nome: "Saci",         hp: 35, vel: 78, alc: 64,  dano: 5,  cd: 1.7, altura: 70,  hit: 1, ronda: 160, frag: 2, respawn: 10 }
       };
 
       const lista = [];
-      const API = { lista, aggro: 270, aoAcertarJogador: null, aoDerrotar: null };
+      const filaRespawn = [];
+      const API = { lista, filaRespawn, aggro: 255, aoAcertarJogador: null, aoDerrotar: null, aoRenascer: null };
 
-      function clear() { lista.length = 0; }
+      function clear() {
+        lista.length = 0;
+        filaRespawn.length = 0;
+      }
 
       function pickPatrolTarget(e, colide) {
-        const radius = e.t.ronda || 120;
+        const radius = e.t.ronda || 130;
         for (let tentativa = 0; tentativa < 8; tentativa++) {
           const ang = Math.random() * Math.PI * 2;
-          const dist = 35 + Math.random() * (radius - 35);
-          const tx = Math.max(40, Math.min(1240, e.homeX + Math.cos(ang) * dist));
-          const ty = Math.max(50, Math.min(680, e.homeY + Math.sin(ang) * dist));
-          if (!colide || !colide(tx, ty)) {
-            return { x: tx, y: ty };
-          }
+          const dist = 40 + Math.random() * (radius - 40);
+          const tx = Math.max(45, Math.min(1235, e.homeX + Math.cos(ang) * dist));
+          const ty = Math.max(55, Math.min(675, e.homeY + Math.sin(ang) * dist));
+          if (!colide || !colide(tx, ty)) return { x: tx, y: ty };
         }
         return null;
       }
 
-      function spawn(tipo, x, y) {
+      function spawn(tipo, x, y, nivelEscala = 1) {
         const t = TIPOS[tipo];
+        const maxHp = Math.round(t.hp * nivelEscala);
         const e = {
           tipo, t, x, y,
           homeX: x, homeY: y,
           patrolTarget: null,
-          patrolWait: 0.6 + Math.random() * 1.2,
+          patrolWait: 0.9 + Math.random() * 1.4,
           holdIdle: 0,
-          hp: t.hp, max: t.hp,
+          vx: 0, vy: 0,
+          hp: maxHp, max: maxHp,
           st: "idle", fi: 0, tm: 0, cd: 0,
-          acertou: false, face: 1, fade: 1
+          acertou: false, face: 1, fade: 1, spawnFlash: 0.6
         };
         lista.push(e);
         return e;
+      }
+
+      function agendarRespawn(e) {
+        filaRespawn.push({
+          tipo: e.tipo,
+          homeX: e.homeX,
+          homeY: e.homeY,
+          timer: e.t.respawn || 12,
+          total: e.t.respawn || 12
+        });
       }
 
       function troca(e, st) {
@@ -194,25 +210,37 @@
         return (A && A.anim[e.st]) || A.anim.idle;
       }
 
-      function stepEntity(e, nx, ny, colide) {
+      function stepEntity(e, targetVx, targetVy, colide, dt) {
+        const blend = Math.min(1, dt * 8);
+        e.vx += (targetVx - e.vx) * blend;
+        e.vy += (targetVy - e.vy) * blend;
+        const nx = e.x + e.vx * dt;
+        const ny = e.y + e.vy * dt;
         let moved = false;
-        if (!colide || !colide(nx, e.y)) {
-          e.x = nx;
-          moved = true;
-        }
-        if (!colide || !colide(e.x, ny)) {
-          e.y = ny;
-          moved = true;
-        }
+        if (!colide || !colide(nx, e.y)) { e.x = nx; moved = true; } else e.vx = 0;
+        if (!colide || !colide(e.x, ny)) { e.y = ny; moved = true; } else e.vy = 0;
         return moved;
       }
 
-      function update(dt, p, colide) {
+      function update(dt, p, colide, nivelJogador = 1) {
+        // Processa fila de renascimento
+        for (let r = filaRespawn.length - 1; r >= 0; r--) {
+          const item = filaRespawn[r];
+          item.timer -= dt;
+          if (item.timer <= 0) {
+            filaRespawn.splice(r, 1);
+            const escala = 1 + Math.max(0, nivelJogador - 1) * 0.12;
+            const nascido = spawn(item.tipo, item.homeX, item.homeY, escala);
+            API.aoRenascer && API.aoRenascer(nascido);
+          }
+        }
+
         for (let i = lista.length - 1; i >= 0; i--) {
           const e = lista[i];
           const an = anim(e);
           e.cd = Math.max(0, e.cd - dt);
           e.holdIdle = Math.max(0, e.holdIdle - dt);
+          e.spawnFlash = Math.max(0, e.spawnFlash - dt);
           e.tm += dt;
 
           const ivl = 1 / an.fps;
@@ -225,7 +253,7 @@
               } else {
                 e.fi = an.f.length - 1;
                 if (e.st === "atk" || e.st === "esp") {
-                  e.holdIdle = 0.45;
+                  e.holdIdle = 0.55;
                   troca(e, "idle");
                 }
               }
@@ -233,12 +261,16 @@
           }
 
           if (e.st === "morte") {
-            e.fade -= dt * 0.55;
-            if (e.fade <= 0) lista.splice(i, 1);
+            e.fade -= dt * 0.5;
+            if (e.fade <= 0) {
+              agendarRespawn(e);
+              lista.splice(i, 1);
+            }
             continue;
           }
 
           if (e.st === "atk" || e.st === "esp") {
+            e.vx *= 0.8; e.vy *= 0.8;
             const dx = p.x - e.x;
             if (Math.abs(dx) > 4) e.face = dx >= 0 ? 1 : -1;
             const hitFrame = e.st === "esp" ? Math.max(1, an.f.length - 2) : e.t.hit;
@@ -266,19 +298,21 @@
               const pdist = Math.hypot(pdx, pdy);
               if (pdist < 10) {
                 e.patrolTarget = null;
-                e.patrolWait = 0.9 + Math.random() * 1.5;
+                e.patrolWait = 1.1 + Math.random() * 1.6;
+                e.vx = 0; e.vy = 0;
                 troca(e, "idle");
               } else {
                 if (Math.abs(pdx) > 3) e.face = pdx >= 0 ? 1 : -1;
-                const patrolVel = e.t.vel * 0.52;
-                const moved = stepEntity(e, e.x + (pdx / pdist) * patrolVel * dt, e.y + (pdy / pdist) * patrolVel * dt, colide);
+                const patrolVel = e.t.vel * 0.55;
+                const moved = stepEntity(e, (pdx / pdist) * patrolVel, (pdy / pdist) * patrolVel, colide, dt);
                 troca(e, moved ? "move" : "idle");
                 if (!moved) {
                   e.patrolTarget = null;
-                  e.patrolWait = 0.7;
+                  e.patrolWait = 0.8;
                 }
               }
             } else {
+              e.vx *= 0.8; e.vy *= 0.8;
               troca(e, "idle");
               e.patrolWait -= dt;
               if (e.patrolWait <= 0) {
@@ -296,6 +330,7 @@
           const continuaParadoPerto = e.st === "idle" && dP <= e.t.alc * 1.05;
 
           if (entraAtaque || continuaParadoPerto) {
+            e.vx *= 0.8; e.vy *= 0.8;
             if (e.cd <= 0 && e.holdIdle <= 0) {
               const useEsp = e.tipo === "jacare" && ATLAS.jacare.anim.esp && dP > 95 && Math.random() < 0.5;
               troca(e, useEsp ? "esp" : "atk");
@@ -310,16 +345,15 @@
               const ox = e.x - lista[j].x;
               const oy = e.y - lista[j].y;
               const od = Math.hypot(ox, oy);
-              if (od > 0 && od < 36) {
-                sepX += (ox / od) * 35;
-                sepY += (oy / od) * 35;
+              if (od > 0 && od < 38) {
+                sepX += (ox / od) * 28;
+                sepY += (oy / od) * 28;
               }
             }
-            const stepX = ((dxP / dP) * e.t.vel + sepX) * dt;
-            const stepY = ((dyP / dP) * e.t.vel + sepY) * dt;
-            const moved = stepEntity(e, e.x + stepX, e.y + stepY, colide);
+            const moved = stepEntity(e, (dxP / dP) * e.t.vel + sepX, (dyP / dP) * e.t.vel + sepY, colide, dt);
             troca(e, moved ? "move" : "idle");
           } else {
+            e.vx *= 0.8; e.vy *= 0.8;
             troca(e, "idle");
           }
         }
@@ -348,10 +382,18 @@
 
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, e.fade));
-        ctx.fillStyle = "rgba(0,0,0,.35)";
+        ctx.fillStyle = "rgba(0,0,0,.38)";
         ctx.beginPath();
         ctx.ellipse(e.x, e.y + 2, w * 0.3, 5, 0, 0, Math.PI * 2);
         ctx.fill();
+
+        if (e.spawnFlash > 0) {
+          ctx.strokeStyle = `rgba(124, 196, 250, ${e.spawnFlash * 1.4})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(e.x, e.y, w * 0.42, 10, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
 
         ctx.translate(e.x, e.y);
         ctx.scale(e.face * A.olha, 1);
@@ -384,8 +426,8 @@
               troca(e, "morte");
               API.aoDerrotar && API.aoDerrotar(e);
             } else if (e.st === "idle" || e.st === "move") {
-              e.cd = Math.max(e.cd, 0.45);
-              e.holdIdle = 0.25;
+              e.cd = Math.max(e.cd, 0.5);
+              e.holdIdle = 0.3;
             }
           }
         });
@@ -411,6 +453,7 @@
 
     const btnRun = document.getElementById("btn-run");
     const btnCrouch = document.getElementById("btn-crouch");
+    const btnSkill = document.getElementById("btn-skill");
     const btnInteract = document.getElementById("btn-interact");
     const btnAttack = document.getElementById("btn-attack");
 
@@ -433,7 +476,41 @@
     let screenShake = 0;
     let worldTime = 0;
 
-    function showToast(msg, seconds = 2) {
+    // Sistema de Fragmentos, Nível e Habilidades
+    const fragments = [];
+    const prog = {
+      level: 1,
+      xp: 0,
+      xpNext: 8,
+      totalFrags: 0,
+      skillCd: 0,
+      skillMaxCd: 4.5,
+      selectedSkill: 0,
+      unlocked: ["corte"], // "corte" (nv 1), "pulso" (nv 2), "passo" (nv 3)
+      bonusAtk: 0
+    };
+
+    const SKILLS = [
+      { id: "corte", nome: "Corte Amplo", minLv: 1, cd: 3.5 },
+      { id: "pulso", nome: "Pulso Vital", minLv: 2, cd: 5.5 },
+      { id: "passo", nome: "Passo Relâmpago", minLv: 3, cd: 4.0 }
+    ];
+
+    function updateSkillButtonLabel() {
+      const sk = SKILLS[prog.selectedSkill] || SKILLS[0];
+      const ready = prog.unlocked.includes(sk.id);
+      if (!ready) {
+        btnSkill.textContent = `Hab: Lv.${sk.minLv}`;
+        btnSkill.style.opacity = "0.65";
+        return;
+      }
+      btnSkill.style.opacity = "1";
+      btnSkill.textContent = prog.skillCd > 0
+        ? `${sk.nome.split(" ")[0]} (${prog.skillCd.toFixed(1)}s)`
+        : `${sk.nome.split(" ")[0]} [Q]`;
+    }
+
+    function showToast(msg, seconds = 2.2) {
       toastMsg = msg;
       toastTimer = seconds;
     }
@@ -449,21 +526,26 @@
     frontBg.onload = () => { frontLoaded = true; };
     frontBg.src = encodeURI(FRONT_MAP_FILE);
 
-    // Áreas superiores (copas/telhados) que cobrem personagens quando o y destes fica acima da linha de corte
-    const canopyOverlays = [
-      { x: 640, y: 185, w: 240, h: 130, cutoffY: 315 }, // copa / estrutura central superior
-      { x: 140, y: 80,  w: 230, h: 95,  cutoffY: 175 }, // parte superior da ruína esquerda
-      { x: 960, y: 30,  w: 230, h: 85,  cutoffY: 115 }  // parte superior direita
+    // Marcadores de trilha/santuário no mapa para dar mais leitura visual do terreno
+    const landmarks = [
+      { x: 615, y: 575, r: 44, color: "rgba(214, 168, 96, 0.14)", label: "Marco Inicial" },
+      { x: 750, y: 425, r: 62, color: "rgba(116, 178, 122, 0.14)", label: "Raízes Antigas" },
+      { x: 1030, y: 330, r: 70, color: "rgba(235, 120, 62, 0.14)", label: "Brasas" }
     ];
 
-    // Partículas ambientais (poeira, faíscas e folhas)
-    const particles = Array.from({ length: 34 }, (_, idx) => ({
+    const canopyOverlays = [
+      { x: 640, y: 185, w: 240, h: 130, cutoffY: 315 },
+      { x: 140, y: 80,  w: 230, h: 95,  cutoffY: 175 },
+      { x: 960, y: 30,  w: 230, h: 85,  cutoffY: 115 }
+    ];
+
+    const particles = Array.from({ length: 36 }, (_, idx) => ({
       x: Math.random() * 1280,
       y: Math.random() * 720,
-      vx: -12 - Math.random() * 18,
-      vy: -6 + Math.random() * 14,
+      vx: -9 - Math.random() * 14,
+      vy: -5 + Math.random() * 10,
       r: 1.5 + Math.random() * 2.5,
-      alpha: 0.25 + Math.random() * 0.45,
+      alpha: 0.22 + Math.random() * 0.4,
       kind: idx % 5 === 0 ? "ember" : (idx % 2 === 0 ? "leaf" : "dust"),
       phase: Math.random() * Math.PI * 2
     }));
@@ -471,11 +553,11 @@
     function spawnBurst(x, y, count = 8, kind = "dust") {
       for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const spd = 25 + Math.random() * 65;
+        const spd = 20 + Math.random() * 55;
         particles.push({
           x, y,
           vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 12,
+          vy: Math.sin(ang) * spd - 10,
           r: kind === "ember" ? 2.5 : 2,
           alpha: 0.85,
           kind,
@@ -485,20 +567,154 @@
       }
     }
 
+    function spawnFragments(x, y, amount) {
+      for (let i = 0; i < amount; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 28 + Math.random() * 52;
+        fragments.push({
+          x, y: y - 10,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          value: 1,
+          bob: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function gainXp(amount) {
+      prog.xp += amount;
+      prog.totalFrags += amount;
+      while (prog.xp >= prog.xpNext) {
+        prog.xp -= prog.xpNext;
+        prog.level++;
+        prog.xpNext = Math.round(prog.xpNext * 1.35 + 3);
+        prog.bonusAtk += 4;
+        player.maxHp += 15;
+        player.hp = Math.min(player.maxHp, player.hp + 30);
+
+        let novaHab = "";
+        if (prog.level >= 2 && !prog.unlocked.includes("pulso")) {
+          prog.unlocked.push("pulso");
+          prog.selectedSkill = 1;
+          novaHab = " • Nova habilidade: Pulso Vital!";
+        } else if (prog.level >= 3 && !prog.unlocked.includes("passo")) {
+          prog.unlocked.push("passo");
+          prog.selectedSkill = 2;
+          novaHab = " • Nova habilidade: Passo Relâmpago!";
+        }
+        spawnBurst(player.x, player.y - 16, 16, "ember");
+        showToast(`Nível ${prog.level}!${novaHab}`, 3);
+      }
+      updateSkillButtonLabel();
+    }
+
+    function updateFragments(dt) {
+      for (let i = fragments.length - 1; i >= 0; i--) {
+        const f = fragments[i];
+        f.bob += dt * 5;
+        const dx = player.x - f.x;
+        const dy = (player.y - 10) - f.y;
+        const dist = Math.hypot(dx, dy) || 0.001;
+
+        if (dist < 115) {
+          const pull = (1 - dist / 115) * 240 + 60;
+          f.vx += (dx / dist) * pull * dt * 4;
+          f.vy += (dy / dist) * pull * dt * 4;
+        } else {
+          f.vx *= 0.9;
+          f.vy *= 0.9;
+        }
+
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+
+        if (dist < 24) {
+          fragments.splice(i, 1);
+          gainXp(f.value);
+        }
+      }
+    }
+
+    function drawFragments() {
+      for (const f of fragments) {
+        const oy = Math.sin(f.bob) * 3;
+        ctx.save();
+        ctx.fillStyle = "rgba(124, 196, 250, 0.28)";
+        ctx.beginPath();
+        ctx.arc(f.x, f.y + oy, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#8fd3ff";
+        ctx.beginPath();
+        ctx.moveTo(f.x, f.y + oy - 5);
+        ctx.lineTo(f.x + 4, f.y + oy);
+        ctx.lineTo(f.x, f.y + oy + 5);
+        ctx.lineTo(f.x - 4, f.y + oy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function useSkill() {
+      if (activeDialog || dead) return;
+      // Se a habilidade selecionada ainda não foi desbloqueada, alterna para a última desbloqueada
+      let sk = SKILLS[prog.selectedSkill] || SKILLS[0];
+      if (!prog.unlocked.includes(sk.id)) {
+        const lastId = prog.unlocked[prog.unlocked.length - 1];
+        const idx = SKILLS.findIndex(s => s.id === lastId);
+        if (idx >= 0) {
+          prog.selectedSkill = idx;
+          sk = SKILLS[idx];
+        }
+      }
+      if (!prog.unlocked.includes(sk.id)) {
+        showToast(`Suba para o Nível ${sk.minLv} para usar ${sk.nome}`, 1.8);
+        return;
+      }
+      if (prog.skillCd > 0) {
+        showToast(`${sk.nome} em recarga (${prog.skillCd.toFixed(1)}s)`, 1.2);
+        return;
+      }
+
+      prog.skillCd = sk.cd;
+      prog.skillMaxCd = sk.cd;
+
+      if (sk.id === "corte") {
+        player.hitDone = false;
+        setState("attack");
+        const hits = Inimigos.golpe(player, 135, 18 + prog.bonusAtk);
+        screenShake = 4.5;
+        spawnBurst(player.x + player.facing * 32, player.y - 16, 12, "ember");
+        showToast(hits > 0 ? `Corte Amplo atingiu ${hits}!` : "Corte Amplo!", 1.4);
+      } else if (sk.id === "pulso") {
+        const cura = 22 + prog.level * 4;
+        player.hp = Math.min(player.maxHp, player.hp + cura);
+        const hits = Inimigos.golpe(player, 115, 10 + Math.round(prog.bonusAtk * 0.5));
+        spawnBurst(player.x, player.y - 14, 14, "dust");
+        showToast(`Pulso Vital: +${cura} HP${hits ? ` e ${hits} atingidos` : ""}`, 1.8);
+      } else if (sk.id === "passo") {
+        const dashX = player.facing * 125;
+        if (!collides(player.x + dashX, player.y)) player.x += dashX;
+        const hits = Inimigos.golpe(player, 95, 15 + prog.bonusAtk);
+        spawnBurst(player.x, player.y - 14, 12, "dust");
+        showToast(hits ? `Passo Relâmpago acertou ${hits}!` : "Passo Relâmpago!", 1.4);
+      }
+      updateSkillButtonLabel();
+    }
+
     function updateParticles(dt) {
       worldTime += dt;
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
-        pt.phase += dt * 3;
-        pt.x += (pt.vx + Math.sin(pt.phase) * 10) * dt;
-        pt.y += (pt.vy + Math.cos(pt.phase * 0.8) * 6) * dt;
+        pt.phase += dt * 2.4;
+        pt.x += (pt.vx + Math.sin(pt.phase) * 8) * dt;
+        pt.y += (pt.vy + Math.cos(pt.phase * 0.8) * 5) * dt;
 
         if (pt.life !== undefined) {
           pt.life -= dt;
           pt.alpha = Math.max(0, pt.life * 1.4);
-          if (pt.life <= 0) {
-            particles.splice(i, 1);
-          }
+          if (pt.life <= 0) particles.splice(i, 1);
           continue;
         }
 
@@ -513,13 +729,7 @@
       for (const pt of particles) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, pt.alpha));
-        if (pt.kind === "ember") {
-          ctx.fillStyle = "#ff9d3b";
-        } else if (pt.kind === "leaf") {
-          ctx.fillStyle = "#8a6d3b";
-        } else {
-          ctx.fillStyle = "#e6d8be";
-        }
+        ctx.fillStyle = pt.kind === "ember" ? "#ff9d3b" : (pt.kind === "leaf" ? "#8a6d3b" : "#e6d8be");
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
         ctx.fill();
@@ -637,16 +847,18 @@
     rawSheet.src = encodeURI(SPRITE_FILE);
 
     const animConfig = {
-      idle:   { row: 0, fps: 7,  loop: true },
-      walk:   { row: 1, fps: 10, loop: true },
-      run:    { row: 2, fps: 13, loop: true },
-      crouch: { row: 3, fps: 9,  loop: false },
-      attack: { row: 5, fps: 14, loop: false }
+      idle:   { row: 0, fps: 5,  loop: true },
+      walk:   { row: 1, fps: 7,  loop: true },
+      run:    { row: 2, fps: 9.5, loop: true },
+      crouch: { row: 3, fps: 7,  loop: false },
+      attack: { row: 5, fps: 10, loop: false }
     };
 
+    // Velocidades reduzidas para evitar sensação acelerada
     const player = {
       x: 615, y: 575, r: 14,
-      walkSpeed: 165, runSpeed: 265,
+      walkSpeed: 118, runSpeed: 185,
+      vx: 0, vy: 0,
       facing: 1, state: "idle",
       frameIndex: 0, frameTimer: 0,
       target: null, pendingSpot: null,
@@ -686,23 +898,36 @@
       defeated = 0;
       hurtFlash = 0;
       screenShake = 0;
+      fragments.length = 0;
+      prog.level = 1;
+      prog.xp = 0;
+      prog.xpNext = 8;
+      prog.totalFrags = 0;
+      prog.skillCd = 0;
+      prog.selectedSkill = 0;
+      prog.unlocked = ["corte"];
+      prog.bonusAtk = 0;
       player.x = 615;
       player.y = 575;
-      player.hp = player.maxHp;
+      player.vx = 0;
+      player.vy = 0;
+      player.maxHp = 100;
+      player.hp = 100;
       player.target = null;
       player.pendingSpot = null;
       player.hitDone = false;
       player.stuck = 0;
       setState("idle");
       spawnEnemies();
+      updateSkillButtonLabel();
       showToast("Nova tentativa iniciada", 1.5);
     }
 
     Inimigos.aoAcertarJogador = (e) => {
       hurtFlash = 0.25;
-      screenShake = 6;
+      screenShake = 5;
       spawnBurst(player.x, player.y - 12, 8, "ember");
-      showToast(e.t.nome + " te atingiu!", 1);
+      showToast(`${e.t.nome} te atingiu!`, 1.1);
       if (player.hp <= 0 && !dead) {
         dead = true;
         openDialog("Luiz caiu. O peso foi demais por agora. Toque em Fechar para tentar novamente.");
@@ -711,19 +936,20 @@
 
     Inimigos.aoDerrotar = (e) => {
       defeated++;
-      screenShake = 5;
-      spawnBurst(e.x, e.y - 16, 14, "ember");
-      showToast(e.t.nome + ": vínculo rompido", 2);
-      if (defeated >= TOTAL_INIMIGOS) {
-        setTimeout(() => {
-          if (!activeDialog) {
-            openDialog("Os contratos forçados se desfizeram. As criaturas estão livres para escolher o próprio caminho.");
-          }
-        }, 900);
-      }
+      screenShake = 4.5;
+      const qtd = e.t.frag || 2;
+      spawnFragments(e.x, e.y, qtd);
+      spawnBurst(e.x, e.y - 16, 12, "ember");
+      showToast(`${e.t.nome} libertado! +${qtd} fragmentos • Renasce em ${e.t.respawn || 12}s`, 2.4);
+    };
+
+    Inimigos.aoRenascer = (e) => {
+      spawnBurst(e.x, e.y - 14, 10, "dust");
+      showToast(`${e.t.nome} retornou ao cenário`, 1.8);
     };
 
     spawnEnemies();
+    updateSkillButtonLabel();
 
     const keys = {};
     let activeDialog = false;
@@ -749,7 +975,7 @@
       player.pendingSpot = null;
       player.hitDone = false;
       setState("attack");
-      spawnBurst(player.x + player.facing * 24, player.y - 16, 6, "dust");
+      spawnBurst(player.x + player.facing * 24, player.y - 16, 5, "dust");
     }
 
     btnRun.addEventListener("click", (e) => {
@@ -773,6 +999,11 @@
     };
     window.addEventListener("pointerup", releaseCrouch);
     window.addEventListener("pointercancel", releaseCrouch);
+
+    btnSkill.addEventListener("click", (e) => {
+      e.stopPropagation();
+      useSkill();
+    });
 
     btnInteract.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -799,7 +1030,15 @@
 
       if (k === "g") DEBUG = !DEBUG;
       else if (k === "e") checkNearbyHotspot(true);
-      else if (e.code === "Space") {
+      else if (k === "q") useSkill();
+      else if (k === "1" || k === "2" || k === "3") {
+        const idx = Number(k) - 1;
+        if (SKILLS[idx]) {
+          prog.selectedSkill = idx;
+          updateSkillButtonLabel();
+          showToast(`Habilidade selecionada: ${SKILLS[idx].nome}`, 1.2);
+        }
+      } else if (e.code === "Space") {
         e.preventDefault();
         triggerAttack();
       }
@@ -835,6 +1074,8 @@
       activeDialog = true;
       player.target = null;
       player.pendingSpot = null;
+      player.vx = 0;
+      player.vy = 0;
       setState("idle");
       dialogTextEl.textContent = text;
       renderFrontPreview(spot);
@@ -909,10 +1150,13 @@
       });
     }
 
-    function moveStep(dx, dy) {
+    function moveSmooth(targetVx, targetVy, dt) {
+      const blend = Math.min(1, dt * 11);
+      player.vx += (targetVx - player.vx) * blend;
+      player.vy += (targetVy - player.vy) * blend;
       const bx = player.x, by = player.y;
-      if (!collides(player.x + dx, player.y)) player.x += dx;
-      if (!collides(player.x, player.y + dy)) player.y += dy;
+      if (!collides(player.x + player.vx * dt, player.y)) player.x += player.vx * dt; else player.vx = 0;
+      if (!collides(player.x, player.y + player.vy * dt)) player.y += player.vy * dt; else player.vy = 0;
       return Math.hypot(player.x - bx, player.y - by) > 0.2;
     }
 
@@ -949,11 +1193,19 @@
         if (toastTimer <= 0) toastMsg = "";
       }
       if (hurtFlash > 0) hurtFlash -= dt;
-      if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 28);
+      if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 26);
       if (player.dustCd > 0) player.dustCd -= dt;
+      if (prog.skillCd > 0) {
+        prog.skillCd = Math.max(0, prog.skillCd - dt);
+        updateSkillButtonLabel();
+      }
 
       updateParticles(dt);
-      if (!activeDialog && !dead) Inimigos.update(dt, player, collides);
+      updateFragments(dt);
+
+      if (!activeDialog && !dead) {
+        Inimigos.update(dt, player, collides, prog.level);
+      }
 
       if (activeDialog || dead) {
         updateAnimation(dt);
@@ -961,13 +1213,14 @@
       }
 
       if (player.state === "attack") {
+        player.vx *= 0.8; player.vy *= 0.8;
         const atFrame = rowFrames.length ? player.frameIndex >= 2 : player.frameTimer > 0.12;
         if (!player.hitDone && atFrame) {
           player.hitDone = true;
-          const hits = Inimigos.golpe(player, 85, 12);
+          const hits = Inimigos.golpe(player, 85, 12 + prog.bonusAtk);
           if (hits > 0) {
-            screenShake = 3.5;
-            spawnBurst(player.x + player.facing * 36, player.y - 18, 7, "ember");
+            screenShake = 3;
+            spawnBurst(player.x + player.facing * 34, player.y - 18, 6, "ember");
           }
         }
         updateAnimation(dt);
@@ -991,10 +1244,10 @@
 
         const len = Math.hypot(vx, vy);
         const speed = isRunning ? player.runSpeed : player.walkSpeed;
-        const moved = moveStep((vx / len) * speed * dt, (vy / len) * speed * dt);
+        const moved = moveSmooth((vx / len) * speed, (vy / len) * speed, dt);
         setState(isRunning ? "run" : "walk");
         if (moved && isRunning && player.dustCd <= 0) {
-          player.dustCd = 0.14;
+          player.dustCd = 0.2;
           spawnBurst(player.x, player.y, 2, "dust");
         }
       } else if (player.target) {
@@ -1011,23 +1264,24 @@
 
         if (dist < 6) {
           player.target = null;
+          player.vx = 0; player.vy = 0;
           setState("idle");
         } else {
           if (dx < -2) player.facing = -1;
           if (dx > 2) player.facing = 1;
-          const run = isRunning || dist > 190;
+          const run = isRunning || dist > 220;
           const speed = run ? player.runSpeed : player.walkSpeed;
           const bx = player.x, by = player.y;
-          moveStep((dx / dist) * speed * dt, (dy / dist) * speed * dt);
+          moveSmooth((dx / dist) * speed, (dy / dist) * speed, dt);
           setState(run ? "run" : "walk");
           if (run && player.dustCd <= 0) {
-            player.dustCd = 0.16;
+            player.dustCd = 0.22;
             spawnBurst(player.x, player.y, 2, "dust");
           }
 
           if (Math.hypot(player.x - bx, player.y - by) < speed * dt * 0.1) {
             player.stuck += dt;
-            if (player.stuck > 0.4) {
+            if (player.stuck > 0.45) {
               if (player.pendingSpot && Math.hypot(player.x - player.pendingSpot.x, player.y - player.pendingSpot.y) <= 155) {
                 const s = player.pendingSpot;
                 player.pendingSpot = null;
@@ -1044,10 +1298,11 @@
             player.stuck = 0;
           }
         }
-      } else if (isCrouching) {
-        setState("crouch");
       } else {
-        setState("idle");
+        player.vx *= 0.75;
+        player.vy *= 0.75;
+        if (isCrouching) setState("crouch");
+        else setState("idle");
       }
 
       updateAnimation(dt);
@@ -1084,34 +1339,80 @@
       ctx.restore();
     }
 
+    function drawTerrainDetails() {
+      // Zonas de ambientação e iluminação suave no chão para diferenciar o mapa
+      for (const lm of landmarks) {
+        const pulse = 1 + Math.sin(worldTime * 2.2 + lm.x * 0.01) * 0.08;
+        const grad = ctx.createRadialGradient(lm.x, lm.y, 4, lm.x, lm.y, lm.r * pulse);
+        grad.addColorStop(0, lm.color);
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(lm.x, lm.y, lm.r * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     function drawAtmosphere() {
-      const progress = Math.min(1, defeated / TOTAL_INIMIGOS);
+      const levelGlow = Math.min(0.12, (prog.level - 1) * 0.03);
       const grad = ctx.createRadialGradient(
-        canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.25,
-        canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.62
+        canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.24,
+        canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.64
       );
       grad.addColorStop(0, "rgba(0, 0, 0, 0)");
-      grad.addColorStop(1, `rgba(12, 9, 6, ${0.28 + progress * 0.14})`);
+      grad.addColorStop(1, "rgba(10, 8, 5, 0.34)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      if (progress > 0) {
-        ctx.fillStyle = `rgba(255, 198, 105, ${progress * 0.06})`;
+      if (levelGlow > 0) {
+        ctx.fillStyle = `rgba(124, 196, 250, ${levelGlow})`;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
     }
 
     function drawHud() {
-      ctx.fillStyle = "rgba(20, 17, 14, 0.82)";
-      ctx.fillRect(16, 16, 224, 48);
+      ctx.fillStyle = "rgba(18, 15, 12, 0.86)";
+      ctx.fillRect(16, 16, 256, 72);
+      ctx.strokeStyle = "rgba(156, 122, 80, 0.45)";
+      ctx.strokeRect(16, 16, 256, 72);
+
+      // HP
       ctx.fillStyle = "#3a2a1e";
-      ctx.fillRect(22, 22, 212, 10);
+      ctx.fillRect(24, 24, 240, 9);
       ctx.fillStyle = player.hp > 30 ? "#6fbf73" : "#e05347";
-      ctx.fillRect(22, 22, 212 * Math.max(0, player.hp / player.maxHp), 10);
+      ctx.fillRect(24, 24, 240 * Math.max(0, player.hp / player.maxHp), 9);
+
+      // Barra de Fragmentos / XP para próximo nível
+      ctx.fillStyle = "#1e2c38";
+      ctx.fillRect(24, 38, 240, 7);
+      ctx.fillStyle = "#7cc4fa";
+      ctx.fillRect(24, 38, 240 * Math.max(0, Math.min(1, prog.xp / prog.xpNext)), 7);
+
       ctx.fillStyle = "#f3ead8";
       ctx.font = "600 11px system-ui, sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText(`HP: ${Math.ceil(player.hp)}/${player.maxHp} • Libertados: ${defeated}/${TOTAL_INIMIGOS}`, 22, 48);
+      ctx.fillText(`LV ${prog.level} • Frag: ${prog.xp}/${prog.xpNext} • Libertados: ${defeated}`, 24, 62);
+
+      const sk = SKILLS[prog.selectedSkill] || SKILLS[0];
+      ctx.fillStyle = "#bfe5ff";
+      ctx.fillText(`Hab: ${sk.nome} (+${prog.bonusAtk} ATK)`, 24, 77);
+
+      // Fila de renascimento no canto superior direito
+      if (Inimigos.filaRespawn.length > 0) {
+        const boxW = 220;
+        const boxH = 22 + Inimigos.filaRespawn.length * 16;
+        const bx = canvas.width - boxW - 16;
+        ctx.fillStyle = "rgba(18, 15, 12, 0.84)";
+        ctx.fillRect(bx, 16, boxW, boxH);
+        ctx.fillStyle = "#ffcf70";
+        ctx.font = "600 11px system-ui, sans-serif";
+        ctx.fillText("Renascimento:", bx + 10, 31);
+        Inimigos.filaRespawn.forEach((r, idx) => {
+          const nome = Inimigos.TIPOS[r.tipo]?.nome || r.tipo;
+          ctx.fillStyle = "#e8dcc6";
+          ctx.fillText(`• ${nome}: ${Math.max(0, r.timer).toFixed(1)}s`, bx + 10, 46 + idx * 16);
+        });
+      }
     }
 
     function draw() {
@@ -1127,9 +1428,11 @@
       if (bgLoaded) {
         ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
       } else {
-        ctx.fillStyle = "#3b2f23";
+        ctx.fillStyle = "#2d231a";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
+
+      drawTerrainDetails();
 
       if (player.target) {
         ctx.beginPath();
@@ -1143,7 +1446,7 @@
       for (const h of hotspots) {
         const near = Math.hypot(player.x - h.x, player.y - h.y) <= 130;
         if (near) hasNearSpot = true;
-        const pulse = near ? (Math.sin(worldTime * 6) * 2.5) : 0;
+        const pulse = near ? (Math.sin(worldTime * 5) * 2.5) : 0;
         ctx.beginPath();
         ctx.arc(h.x, h.y, (near ? 13 : 8) + pulse, 0, Math.PI * 2);
         ctx.fillStyle = near ? "rgba(255, 210, 110, 0.95)" : "rgba(255, 210, 110, 0.5)";
@@ -1155,7 +1458,8 @@
 
       btnInteract.style.opacity = hasNearSpot ? "1" : "0.6";
 
-      // Ordenação em Y entre jogador e criaturas
+      drawFragments();
+
       const drawables = [
         ...Inimigos.lista.map(e => ({ y: e.y, render: () => Inimigos.drawEntity(ctx, e) })),
         { y: player.y, render: drawPlayerEntity }
@@ -1165,7 +1469,6 @@
         item.render();
       }
 
-      // Sobreposição de copas e topos de estruturas acima do personagem/criatura
       const highestY = Math.max(player.y, ...Inimigos.lista.map(e => e.y));
       drawCanopiesAbove(highestY);
 
@@ -1190,10 +1493,10 @@
       }
 
       if (toastMsg) {
-        ctx.fillStyle = "rgba(20, 17, 14, 0.88)";
-        ctx.fillRect(canvas.width / 2 - 220, 16, 440, 32);
+        ctx.fillStyle = "rgba(18, 15, 12, 0.9)";
+        ctx.fillRect(canvas.width / 2 - 245, 16, 490, 32);
         ctx.fillStyle = "#ffe29e";
-        ctx.font = "600 14px system-ui, sans-serif";
+        ctx.font = "600 13px system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(toastMsg, canvas.width / 2, 37);
       }
@@ -1205,7 +1508,7 @@
       if (sheetError) info.push(`Erro ao processar '${SPRITE_FILE}'`);
       if (Inimigos.IMG.complete && !Inimigos.IMG.naturalWidth) info.push("Erro ao carregar 'criaturas.png'");
       if (DEBUG) {
-        info.push(`Pos: ${Math.round(player.x)},${Math.round(player.y)} | Ação: ${player.state} | Linhas: ${rowFrames.length}`);
+        info.push(`Pos: ${Math.round(player.x)},${Math.round(player.y)} | LV: ${prog.level} | Ação: ${player.state}`);
       }
       statusEl.textContent = info.join(" • ");
     }
