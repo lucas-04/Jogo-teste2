@@ -227,7 +227,7 @@
 
       const lista = [];
       const filaRespawn = [];
-      const API = { lista, filaRespawn, aggro: 255, aoAcertarJogador: null, aoDerrotar: null, aoRenascer: null };
+      const API = { lista, filaRespawn, aggro: 255, aoAcertarJogador: null, aoDerrotar: null, aoRenascer: null, aoAcertarInimigo: null };
 
       function clear() {
         lista.length = 0;
@@ -256,9 +256,10 @@
           patrolWait: 0.9 + Math.random() * 1.4,
           holdIdle: 0,
           vx: 0, vy: 0,
+          kbVx: 0, kbVy: 0,
           hp: maxHp, max: maxHp,
           st: "idle", fi: 0, tm: 0, cd: 0,
-          acertou: false, face: 1, fade: 1, spawnFlash: 0.65
+          acertou: false, face: 1, fade: 1, spawnFlash: 0.65, hitFlash: 0
         };
         lista.push(e);
         return e;
@@ -292,11 +293,16 @@
         const blend = Math.min(1, dt * 8);
         e.vx += (targetVx - e.vx) * blend;
         e.vy += (targetVy - e.vy) * blend;
-        const nx = e.x + e.vx * dt;
-        const ny = e.y + e.vy * dt;
+        const totalVx = e.vx + e.kbVx;
+        const totalVy = e.vy + e.kbVy;
+        e.kbVx *= Math.pow(0.04, dt);
+        e.kbVy *= Math.pow(0.04, dt);
+
+        const nx = e.x + totalVx * dt;
+        const ny = e.y + totalVy * dt;
         let moved = false;
-        if (!colide || !colide(nx, e.y)) { e.x = nx; moved = true; } else e.vx = 0;
-        if (!colide || !colide(e.x, ny)) { e.y = ny; moved = true; } else e.vy = 0;
+        if (!colide || !colide(nx, e.y)) { e.x = nx; moved = true; } else { e.vx = 0; e.kbVx = 0; }
+        if (!colide || !colide(e.x, ny)) { e.y = ny; moved = true; } else { e.vy = 0; e.kbVy = 0; }
         return moved;
       }
 
@@ -318,6 +324,7 @@
           e.cd = Math.max(0, e.cd - dt);
           e.holdIdle = Math.max(0, e.holdIdle - dt);
           e.spawnFlash = Math.max(0, e.spawnFlash - dt);
+          e.hitFlash = Math.max(0, e.hitFlash - dt);
           e.tm += dt;
 
           const ivl = 1 / an.fps;
@@ -348,6 +355,7 @@
 
           if (e.st === "atk" || e.st === "esp") {
             e.vx *= 0.8; e.vy *= 0.8;
+            stepEntity(e, 0, 0, colide, dt);
             const dx = p.x - e.x;
             if (Math.abs(dx) > 4) e.face = dx >= 0 ? 1 : -1;
             const hitFrame = e.st === "esp" ? Math.max(1, an.f.length - 2) : e.t.hit;
@@ -376,7 +384,7 @@
               if (pdist < 10) {
                 e.patrolTarget = null;
                 e.patrolWait = 1.1 + Math.random() * 1.6;
-                e.vx = 0; e.vy = 0;
+                stepEntity(e, 0, 0, colide, dt);
                 troca(e, "idle");
               } else {
                 if (Math.abs(pdx) > 3) e.face = pdx >= 0 ? 1 : -1;
@@ -389,7 +397,7 @@
                 }
               }
             } else {
-              e.vx *= 0.8; e.vy *= 0.8;
+              stepEntity(e, e.vx * 0.8, e.vy * 0.8, colide, dt);
               troca(e, "idle");
               e.patrolWait -= dt;
               if (e.patrolWait <= 0) {
@@ -407,7 +415,7 @@
           const continuaParadoPerto = e.st === "idle" && dP <= e.t.alc * 1.05;
 
           if (entraAtaque || continuaParadoPerto) {
-            e.vx *= 0.8; e.vy *= 0.8;
+            stepEntity(e, e.vx * 0.8, e.vy * 0.8, colide, dt);
             if (e.cd <= 0 && e.holdIdle <= 0) {
               const useEsp = e.tipo === "jacare" && ATLAS.jacare.anim.esp && dP > 95 && Math.random() < 0.5;
               troca(e, useEsp ? "esp" : "atk");
@@ -430,7 +438,7 @@
             const moved = stepEntity(e, (dxP / dP) * e.t.vel + sepX, (dyP / dP) * e.t.vel + sepY, colide, dt);
             troca(e, moved ? "move" : "idle");
           } else {
-            e.vx *= 0.8; e.vy *= 0.8;
+            stepEntity(e, e.vx * 0.8, e.vy * 0.8, colide, dt);
             troca(e, "idle");
           }
         }
@@ -475,6 +483,10 @@
         ctx.translate(e.x, e.y);
         ctx.scale(e.face * A.olha, 1);
         ctx.drawImage(IMG, fx, fy, fw, fh, -w / 2, -h + 4, w, h);
+        if (e.hitFlash > 0) {
+          ctx.fillStyle = `rgba(255, 224, 160, ${Math.min(0.65, e.hitFlash * 4)})`;
+          ctx.fillRect(-w / 2, -h + 4, w, h);
+        }
         ctx.restore();
 
         if (e.st !== "morte") {
@@ -490,15 +502,21 @@
         [...lista].sort((a, b) => a.y - b.y).forEach(e => drawEntity(ctx, e));
       }
 
-      function golpe(p, alcance = 85, dano = 12) {
+      function golpe(p, alcance = 85, dano = 12, kbForce = 135) {
         let n = 0;
         lista.forEach(e => {
           if (e.st === "morte") return;
           const dx = e.x - p.x;
           const dy = e.y - p.y;
-          if (Math.hypot(dx, dy) <= alcance + e.t.altura * 0.25 && dx * p.facing >= -14) {
+          const dist = Math.hypot(dx, dy);
+          if (dist <= alcance + e.t.altura * 0.25 && dx * p.facing >= -14) {
             e.hp -= dano;
+            e.hitFlash = 0.14;
+            const invDist = dist || 1;
+            e.kbVx += (dx / invDist) * kbForce + (p.facing || 1) * 45;
+            e.kbVy += (dy / invDist) * kbForce;
             n++;
+            API.aoAcertarInimigo && API.aoAcertarInimigo(e, dano);
             if (e.hp <= 0) {
               troca(e, "morte");
               API.aoDerrotar && API.aoDerrotar(e);
@@ -557,6 +575,62 @@
     let hurtFlash = 0;
     let screenShake = 0;
     let worldTime = 0;
+
+    // Efeitos visuais de combate (arcos de golpe e números de dano)
+    const slashEffects = [];
+    const damagePopups = [];
+
+    function spawnSlash(x, y, facing, radius = 58, color = "#ffe29e") {
+      slashEffects.push({ x, y, facing, radius, color, life: 0.16, maxLife: 0.16 });
+    }
+
+    function spawnDamagePopup(x, y, amount, color = "#ffcf70") {
+      damagePopups.push({ x, y, amount, color, vy: -34, life: 0.65, maxLife: 0.65 });
+    }
+
+    function updateCombatEffects(dt) {
+      for (let i = slashEffects.length - 1; i >= 0; i--) {
+        slashEffects[i].life -= dt;
+        if (slashEffects[i].life <= 0) slashEffects.splice(i, 1);
+      }
+      for (let i = damagePopups.length - 1; i >= 0; i--) {
+        const pop = damagePopups[i];
+        pop.y += pop.vy * dt;
+        pop.life -= dt;
+        if (pop.life <= 0) damagePopups.splice(i, 1);
+      }
+    }
+
+    function drawCombatEffects() {
+      for (const s of slashEffects) {
+        const alpha = Math.max(0, s.life / s.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        const cx = s.x + s.facing * 18;
+        const startAng = s.facing >= 0 ? -0.95 : Math.PI - 0.95;
+        const endAng = s.facing >= 0 ? 0.95 : Math.PI + 0.95;
+        ctx.arc(cx, s.y - 16, s.radius * 0.65, startAng, endAng);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const pop of damagePopups) {
+        const alpha = Math.max(0, Math.min(1, (pop.life / pop.maxLife) * 1.3));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = "700 14px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#120f0c";
+        ctx.fillText(`-${pop.amount}`, pop.x + 1, pop.y + 1);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(`-${pop.amount}`, pop.x, pop.y);
+        ctx.restore();
+      }
+    }
 
     // Vinheta pré-renderizada
     const vigCanvas = document.createElement("canvas");
@@ -905,20 +979,22 @@
       if (sk.id === "corte") {
         player.hitDone = true;
         setState("attack");
-        const hits = Inimigos.golpe(player, 135, 18 + prog.bonusAtk);
+        spawnSlash(player.x, player.y, player.facing, 95, "#7cc4fa");
+        const hits = Inimigos.golpe(player, 135, 18 + prog.bonusAtk, 190);
         screenShake = 4.5;
         spawnBurst(player.x + player.facing * 32, player.y - 16, 12, "ember");
         showToast(hits > 0 ? `Corte Amplo atingiu ${hits}!` : "Corte Amplo!", 1.4);
       } else if (sk.id === "pulso") {
         const cura = 22 + prog.level * 4;
         player.hp = Math.min(player.maxHp, player.hp + cura);
-        const hits = Inimigos.golpe(player, 115, 10 + Math.round(prog.bonusAtk * 0.5));
+        const hits = Inimigos.golpe(player, 115, 10 + Math.round(prog.bonusAtk * 0.5), 140);
         spawnBurst(player.x, player.y - 14, 14, "dust");
         showToast(`Pulso Vital: +${cura} HP${hits ? ` e ${hits} atingidos` : ""}`, 1.8);
       } else if (sk.id === "passo") {
         const dashX = player.facing * 125;
         if (!collides(player.x + dashX, player.y)) player.x += dashX;
-        const hits = Inimigos.golpe(player, 95, 15 + prog.bonusAtk);
+        spawnSlash(player.x, player.y, player.facing, 78, "#bfe5ff");
+        const hits = Inimigos.golpe(player, 95, 15 + prog.bonusAtk, 210);
         spawnBurst(player.x, player.y - 14, 12, "dust");
         showToast(hits ? `Passo Relâmpago acertou ${hits}!` : "Passo Relâmpago!", 1.4);
       }
@@ -1136,6 +1212,8 @@
       hurtFlash = 0;
       screenShake = 0;
       fragments.length = 0;
+      slashEffects.length = 0;
+      damagePopups.length = 0;
       hotspots.forEach(h => { h.visited = false; });
       resetJoystick();
       prog.level = 1;
@@ -1164,6 +1242,10 @@
       hudIntervalId = setInterval(syncHtmlHud, 150);
       showToast("Nova tentativa iniciada", 1.5);
     }
+
+    Inimigos.aoAcertarInimigo = (e, dano) => {
+      spawnDamagePopup(e.x, e.y - e.t.altura - 14, dano, "#ffe29e");
+    };
 
     Inimigos.aoAcertarJogador = (e) => {
       hurtFlash = 0.25;
@@ -1218,6 +1300,7 @@
       player.pendingSpot = null;
       player.hitDone = false;
       setState("attack");
+      spawnSlash(player.x, player.y, player.facing, 64, "#ffe29e");
       spawnBurst(player.x + player.facing * 24, player.y - 16, 5, "dust");
     }
 
@@ -1451,6 +1534,7 @@
 
       updateParticles(dt);
       updateFragments(dt);
+      updateCombatEffects(dt);
 
       if (!activeDialog && !dead) {
         Inimigos.update(dt, player, collides, prog.level);
@@ -1466,7 +1550,7 @@
         const atFrame = rowFrames.length ? player.frameIndex >= 2 : player.frameTimer > 0.12;
         if (!player.hitDone && atFrame) {
           player.hitDone = true;
-          const hits = Inimigos.golpe(player, 85, 12 + prog.bonusAtk);
+          const hits = Inimigos.golpe(player, 85, 12 + prog.bonusAtk, 145);
           if (hits > 0) {
             screenShake = 3;
             spawnBurst(player.x + player.facing * 34, player.y - 18, 6, "ember");
@@ -1785,6 +1869,7 @@
         item.render();
       }
 
+      drawCombatEffects();
       drawCanopiesAbove();
       drawParticles();
       drawAtmosphere();
